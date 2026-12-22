@@ -2,8 +2,10 @@
 from PIL import Image, ImageDraw
 
 
-def quiet_frames(frames, is_shiro=False):
+def quiet_frames(frames, is_shiro=False, ambient=False):
     """Keep the face still. Shiro's tail can use a few source frames."""
+    if ambient and len(frames) > 1:
+        return frames, [max(120, 1000 // len(frames))] * len(frames)
     if not is_shiro or len(frames) < 2:
         return [frames[0]], [1000]
     mask = Image.new("L", frames[0].size)

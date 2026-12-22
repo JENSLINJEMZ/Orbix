@@ -63,6 +63,15 @@ def selected_pet():
     return selected if selected in pets else next(iter(pets), None)
 
 
+def pet_manifest(folder):
+    """Read optional labels and motion preferences for an installed pet."""
+    try:
+        value = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def select_pet(name):
     if name not in available_pets():
         raise ValueError("Unknown pet")
@@ -171,7 +180,12 @@ class PetArtwork:
                     self.sources[path] = load_frames(path)
                 frames, durations = self.sources[path]
                 if quiet:
-                    frames, durations = quiet_frames(frames, self.folder.name.casefold() == "shiro")
+                    manifest = pet_manifest(self.folder)
+                    frames, durations = quiet_frames(
+                        frames,
+                        self.folder.name.casefold() == "shiro",
+                        bool(manifest.get("ambient_animation")),
+                    )
                 self.cache[key] = ([ImageTk.PhotoImage(desktop_sprite(f), master=self.master)
                                     for f in frames], durations)
             except (OSError, ValueError):

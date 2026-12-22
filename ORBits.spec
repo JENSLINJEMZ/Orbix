@@ -7,6 +7,10 @@ data = [("web", "web")] + collect_data_files("_sounddevice_data")
 root = Path(SPECPATH)
 data += [(str(path), str(path.parent.relative_to(root)))
          for path in (root / "pets").glob("*/processed/*.webp")]
+data += [(str(path), str(path.parent.relative_to(root)))
+         for path in (root / "pets").glob("*/processed/agent-logo.png")]
+data += [(str(path), str(path.parent.relative_to(root)))
+         for path in (root / "pets").glob("*/manifest.json")]
 
 a = Analysis(["launcher.py"], pathex=["."], binaries=[], datas=data,
              hiddenimports=hidden, hookspath=[], runtime_hooks=[], excludes=["cv2", "numpy"])

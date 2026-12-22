@@ -1,7 +1,7 @@
 """Shared companion preferences for the desktop and dashboard."""
 import json
 
-from .pet_assets import available_pets, data_directory, selected_pet, write_setting_file
+from .pet_assets import available_pets, data_directory, pet_manifest, selected_pet, write_setting_file
 
 DEFAULTS = {"captions": True, "headphones": False}
 
@@ -28,7 +28,17 @@ def save_preferences(**changes):
 def pages():
     pets = available_pets()
     order = sorted(pets, key=lambda name: (0 if name == "codex" else 1 if name == "shiro" else 2, name))
-    return [{"id": name, "label": pets[name].name.capitalize()} for name in order]
+    result = []
+    for name in order:
+        manifest = pet_manifest(pets[name])
+        result.append({
+            "id": name,
+            "label": manifest.get("label") or pets[name].name.replace("-", " ").title(),
+            "agent": manifest.get("agent", ""),
+            "logo": str(pets[name] / "processed" / "agent-logo.png")
+                    if (pets[name] / "processed" / "agent-logo.png").is_file() else None,
+        })
+    return result
 
 
 def settings_state():

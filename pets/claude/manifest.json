@@ -1,0 +1,10 @@
+{
+  "label": "Claude",
+  "agent": "Claude Code",
+  "mark": "✦",
+  "color": "#975cff",
+  "ambient_animation": true,
+  "source": "Gemini_Generated_Image_23fa90d93f228e34.png",
+  "brand_mark_source": "https://cdn.simpleicons.org/claude",
+  "brand_mark_license": "Simple Icons (CC0); Claude is a third-party trademark"
+}

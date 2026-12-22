@@ -33,11 +33,11 @@ def round_box(canvas, x, y, right, bottom, radius, fill, outline=""):
 
 class SettingCard(tk.Canvas):
     """A keyboard-operable setting or companion choice."""
-    def __init__(self, parent, title, description, kind, active, command, photo=None):
+    def __init__(self, parent, title, description, kind, active, command, photo=None, brand_logo=None):
         self.height = 170 if kind == "page" else 72
         super().__init__(parent, height=self.height, bg=BG, highlightthickness=0, takefocus=True, cursor="hand2")
         self.title, self.description, self.kind = title, description, kind
-        self.active, self.command, self.photo = active, command, photo
+        self.active, self.command, self.photo, self.brand_logo = active, command, photo, brand_logo
         self.backdrop = None
         self.backdrop_size = None
         self.hover = self.focused = False
@@ -101,6 +101,9 @@ class SettingCard(tk.Canvas):
                               image=self.preview_background(preview_width, preview_height))
             if self.photo:
                 self.create_image(width/2, 61, image=self.photo)
+            if self.brand_logo:
+                # A quiet white tile preserves each supplied brand mark's native ink.
+                self.create_image(26, 87, image=self.brand_logo)
             self.create_text(13, 130, anchor="w", text=self.title, fill=FG, font=(FONT, 11, "bold"))
             self.create_text(13, 151, anchor="w", text=self.description, fill=MUTED, font=(FONT, 9))
             self.create_oval(width-32, 16, width-16, 32,
@@ -344,6 +347,7 @@ def open_settings(parent, on_change):
             for page in pages():
                 name = page["id"]
                 photo = None
+                brand_logo = None
                 try:
                     with Image.open(artwork(pets[name], "main")) as source:
                         image = source.convert("RGBA")
@@ -355,6 +359,13 @@ def open_settings(parent, on_change):
                     images.append(photo)
                 except (OSError, ValueError, TypeError):
                     pass
+                if page.get("logo"):
+                    try:
+                        with Image.open(page["logo"]) as source:
+                            brand_logo = ImageTk.PhotoImage(source.convert("RGBA"), master=window)
+                            images.append(brand_logo)
+                    except (OSError, ValueError, TypeError):
+                        pass
 
                 def choose(n=name):
                     select_pet(n)
@@ -362,9 +373,10 @@ def open_settings(parent, on_change):
                         item.set_active(item is card_by_name[n])
                     saved()
 
-                card = SettingCard(content, page["label"],
-                                   "Active companion" if name == selected_pet() else "Desktop companion", "page",
-                                   name == selected_pet(), choose, photo)
+                detail = page.get("agent") or ("Active companion" if name == selected_pet()
+                                                 else "Desktop companion")
+                card = SettingCard(content, page["label"], detail, "page",
+                                   name == selected_pet(), choose, photo, brand_logo)
                 cards.append(card)
                 card_by_name[name] = card
                 index = len(cards)-1
