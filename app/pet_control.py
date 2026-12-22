@@ -54,6 +54,23 @@ def start_pet():
 def stop_pet():
     global _pet
     if _pet is not None and _pet.poll() is None:
-        _pet.terminate()
+        if os.name == "nt":
+            # The venv and one-file executable launchers can have a child process.
+            taskkill = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "taskkill.exe"
+            try:
+                result = subprocess.run([str(taskkill), "/PID", str(_pet.pid), "/T", "/F"],
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                        creationflags=subprocess.CREATE_NO_WINDOW, check=False)
+                failed = result.returncode != 0
+            except OSError:
+                failed = True
+            if failed and _pet.poll() is None:
+                _pet.terminate()
+        else:
+            _pet.terminate()
+        try:
+            _pet.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            pass
     _pet = None
     return pet_status()

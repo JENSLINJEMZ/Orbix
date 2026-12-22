@@ -63,9 +63,6 @@ class DesktopPet:
         self.frames = {state: [ImageTk.PhotoImage(pet_frame(i, state), master=self.root) for i in range(4)]
                        for state in ("idle", "listening", "speaking", "research", "looking", "jump")}
         self.artwork = PetArtwork(self.root)
-        self.reaction_until = 0
-        self.reaction = None
-        self.last_interaction = time.monotonic()
         self.client = PetClient()
         self.voice = False
         self.working = False
@@ -122,16 +119,12 @@ class DesktopPet:
             return "speaking"
         if self.compose or self.looking:
             return "looking"
-        if self.reaction and time.monotonic() < self.reaction_until:
-            return self.reaction
-        if not self.voice and not self.client.screen.is_set() and time.monotonic() - self.last_interaction > 300:
-            return "sleep"
         return "listening" if self.voice else "idle"
 
     def draw(self, activity):
         c = self.canvas
         c.delete("all")
-        bob = round(math.sin(self.frame / 21) * (1 if activity == "idle" else 2))
+        bob = 0 if activity == "idle" else round(math.sin(self.frame / 21) * 2)
         jump = self.jump_offset()
         if activity == "speaking":
             phase = self.client.playback.mouth_phase
@@ -141,10 +134,11 @@ class DesktopPet:
             phase = 3 if activity == "idle" and self.frame % 300 in (295, 296, 297) else 0
         sprite_state = activity
         if jump:
-            c.create_oval(55+jump/5, 108, 91-jump/5, 112, fill="#354678", outline="")
             sprite_state = "jump"
             phase = int((16-jump) / 4) % 4
-        custom = self.artwork.frame(sprite_state, int(time.monotonic() * 1000))
+        # Hover is a small movement of the quiet pose, without a talking animation.
+        art_state = "idle" if jump and activity == "idle" else sprite_state
+        custom = self.artwork.frame(art_state, int(time.monotonic() * 1000))
         fallback = self.frames.get(sprite_state, self.frames["idle"])[phase]
         c.create_image(73, 57+bob-jump, image=custom or fallback)
         rounded_surface(c, 13, 113, 133, 153, 20, "#191a1c", "#252629", "toolbar")
@@ -203,7 +197,6 @@ class DesktopPet:
                 self.refresh_caption_reply()
             elif kind == "turn_complete":
                 self.last_kind = None
-                self.reaction, self.reaction_until = "happy", time.monotonic() + 1.5
                 if not self.voice:
                     self.caption_until = time.monotonic() + 10
             elif kind == "tool_pending":
@@ -240,11 +233,11 @@ class DesktopPet:
         if self.jump_started is None:
             return 0
         elapsed = time.monotonic() - self.jump_started
-        if elapsed >= 1.1:
+        if elapsed >= .5:
             self.jump_started = None
             return 0
-        t = (elapsed / .55) % 1
-        return round(16 * 4 * t * (1-t))
+        t = elapsed / .5
+        return round(8 * 4 * t * (1-t))
 
     def initialize_hover(self):
         self.last_pointer = self.root.winfo_pointerxy()
@@ -275,15 +268,14 @@ class DesktopPet:
                 self.hover_armed = True
         else:
             if (not self.pointer_inside and pointer != self.last_pointer and self.hover_armed
+                    and not self.voice and not self.working
                     and not self.menu and not self.compose and not self.popup and not self.drag_start):
-                self.last_interaction = now
                 self.hover_armed = False
                 self.jump_started = now
             self.outside_since = None
         self.pointer_inside, self.last_pointer = inside, pointer
 
     def press(self, event):
-        self.last_interaction = time.monotonic()
         self.drag_start = (event.x_root, event.y_root, self.root.winfo_x(), self.root.winfo_y(), event.y)
         self.moved = False
 
@@ -322,10 +314,8 @@ class DesktopPet:
         self.set_voice(not self.voice)
 
     def set_voice(self, enabled):
-        self.last_interaction = time.monotonic()
         self.voice = enabled
         if enabled:
-            self.reaction, self.reaction_until = "love", time.monotonic() + 1
             self.caption_role = None
             self.caption_text = "Listening…"
         self.client.set_voice(self.voice)

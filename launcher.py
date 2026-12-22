@@ -161,6 +161,16 @@ def main():
                         stop_pet()
                         start_pet()
                     tray.icon = tray_image()
+                elif isinstance(action, tuple) and action[0] == "aura":
+                    from app.pet_appearance import save_aura
+                    save_aura(action[1])
+                elif action == "custom_aura":
+                    from tkinter import colorchooser
+                    from app.pet_appearance import DEFAULT, read_aura, save_aura
+                    color = colorchooser.askcolor(color=read_aura() or DEFAULT, parent=root,
+                                                  title="Choose pet aura color")[1]
+                    if color:
+                        save_aura(color)
                 elif action == "show_pet":
                     start_pet()
                 elif action == "hide_pet":

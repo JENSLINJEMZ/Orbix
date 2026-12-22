@@ -7,7 +7,7 @@ import sys
 from PIL import Image, ImageTk
 
 STATE_ART = {
-    "idle": "main", "speaking": "main", "listening": "surprise",
+    "idle": "main", "speaking": "main", "listening": "main",
     "research": "brows", "looking": "confise", "jump": "jump",
     "happy": "happy", "sleep": "sleep", "love": "love",
 }
@@ -85,27 +85,45 @@ def load_frames(path):
 
 class PetArtwork:
     def __init__(self, master):
+        from .pet_appearance import read_aura
         self.master = master
         self.folder = available_pets().get(selected_pet())
         self.cache = {}
+        self.sources = {}
         self.state = None
         self.started = 0
+        self.aura = read_aura()
+        self.next_aura_check = 0
 
     def frame(self, state, elapsed_ms):
+        from .pet_appearance import read_aura, quiet_frames, with_aura
         if not self.folder:
             return None
+        if elapsed_ms >= self.next_aura_check:
+            color = read_aura()
+            if color != self.aura:
+                self.aura = color
+                self.cache.clear()
+            self.next_aura_check = elapsed_ms + 1000
         if state != self.state:
             self.state, self.started = state, elapsed_ms
         path = artwork(self.folder, STATE_ART.get(state, "main")) or artwork(self.folder, "main")
         if not path:
             return None
-        if path not in self.cache:
+        quiet = state in ("idle", "listening")
+        key = (path, quiet, self.aura)
+        if key not in self.cache:
             try:
-                frames, durations = load_frames(path)
-                self.cache[path] = ([ImageTk.PhotoImage(f, master=self.master) for f in frames], durations)
+                if path not in self.sources:
+                    self.sources[path] = load_frames(path)
+                frames, durations = self.sources[path]
+                if quiet:
+                    frames, durations = quiet_frames(frames, self.folder.name.casefold() == "shiro")
+                self.cache[key] = ([ImageTk.PhotoImage(with_aura(f, self.aura), master=self.master)
+                                    for f in frames], durations)
             except (OSError, ValueError):
-                self.cache[path] = None
-        entry = self.cache[path]
+                self.cache[key] = None
+        entry = self.cache[key]
         if not entry:
             return None
         frames, durations = entry

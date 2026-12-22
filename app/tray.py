@@ -56,6 +56,7 @@ def release_instance(handle):
 
 def make_tray(actions):
     import pystray
+    from .pet_appearance import PRESETS, read_aura
 
     def action(name):
         return lambda icon, item: actions.put(name)
@@ -66,6 +67,15 @@ def make_tray(actions):
     def is_selected(name):
         return lambda item: selected_pet() == name
 
+    def aura_action(color):
+        return lambda icon, item: actions.put(("aura", color))
+
+    def aura_selected(color):
+        return lambda item: read_aura() == color
+
+    aura_items = [pystray.MenuItem(name, aura_action(color), checked=aura_selected(color), radio=True)
+                  for name, color in PRESETS.items()]
+    aura_items.append(pystray.MenuItem("Custom color…", action("custom_aura")))
     pets = available_pets()
     pet_items = [
         pystray.MenuItem(folder.name, choose(name), checked=is_selected(name), radio=True)
@@ -75,6 +85,7 @@ def make_tray(actions):
         pystray.MenuItem("Show desktop pet", action("show_pet"), default=True),
         pystray.MenuItem("Hide desktop pet", action("hide_pet")),
         *([pystray.MenuItem("Pets", pystray.Menu(*pet_items))] if pet_items else []),
+        pystray.MenuItem("Aura color", pystray.Menu(*aura_items)),
         pystray.MenuItem("Open dashboard", action("dashboard")),
         pystray.MenuItem("Gemini settings", action("settings")),
         pystray.Menu.SEPARATOR,
