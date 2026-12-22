@@ -142,15 +142,29 @@ class DesktopPet:
         if os.name == "nt":
             try:
                 import ctypes
-                # Keep the current size, z-order, and activation state. Tk geometry
-                # treats negative offsets as offsets from an edge, so use Win32 for
-                # absolute positions on monitors left of or above the primary one.
+                from ctypes import wintypes
+                user32 = ctypes.WinDLL("user32", use_last_error=True)
+                hwnd_type = wintypes.HWND
+                get_ancestor = user32.GetAncestor
+                get_ancestor.argtypes = (hwnd_type, wintypes.UINT)
+                get_ancestor.restype = hwnd_type
+                set_window_pos = user32.SetWindowPos
+                set_window_pos.argtypes = (
+                    hwnd_type, hwnd_type, ctypes.c_int, ctypes.c_int,
+                    ctypes.c_int, ctypes.c_int, wintypes.UINT,
+                )
+                set_window_pos.restype = wintypes.BOOL
+
+                # winfo_id can identify a Tk child HWND. Move the top-level native
+                # window and declare pointer-sized handles explicitly for 64-bit
+                # Windows. This keeps the pet canvas and its mouse bindings intact.
+                hwnd = get_ancestor(hwnd_type(self.root.winfo_id()), 2)  # GA_ROOT
                 flags = 0x0001 | 0x0004 | 0x0010  # NOSIZE | NOZORDER | NOACTIVATE
-                if ctypes.windll.user32.SetWindowPos(
-                    self.root.winfo_id(), None, int(x), int(y), 0, 0, flags
+                if hwnd and set_window_pos(
+                    hwnd, hwnd_type(0), int(x), int(y), 0, 0, flags
                 ):
                     return
-            except (AttributeError, OSError):
+            except Exception:
                 pass
         self.root.geometry(f"+{int(x)}+{int(y)}")
 
