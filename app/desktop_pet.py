@@ -95,6 +95,8 @@ class DesktopPet:
         self.menu = None
         self.menu_position = None
         self.jump_started = None
+        self.jump_duration = .5
+        self.jump_has_art = False
         self.hover_armed = True
         self.hover_ready = False
         self.pointer_inside = False
@@ -125,7 +127,8 @@ class DesktopPet:
         c = self.canvas
         c.delete("all")
         bob = 0 if activity == "idle" else round(math.sin(self.frame / 21) * 2)
-        jump = self.jump_offset()
+        jumping = self.jump_active()
+        jump = self.jump_offset() if jumping and not self.jump_has_art else 0
         if activity == "speaking":
             phase = self.client.playback.mouth_phase
         elif activity == "research":
@@ -133,12 +136,14 @@ class DesktopPet:
         else:
             phase = 3 if activity == "idle" and self.frame % 300 in (295, 296, 297) else 0
         sprite_state = activity
-        if jump:
+        if jumping:
             sprite_state = "jump"
             phase = int((16-jump) / 4) % 4
-        # Hover is a small movement of the quiet pose, without a talking animation.
-        art_state = "idle" if jump and activity == "idle" else sprite_state
-        custom = self.artwork.frame(art_state, int(time.monotonic() * 1000))
+        now_ms = int(time.monotonic() * 1000)
+        if jumping and self.jump_has_art:
+            custom = self.artwork.frame("jump", now_ms, started_ms=int(self.jump_started * 1000), loop=False)
+        else:
+            custom = None if jumping else self.artwork.frame(activity, now_ms)
         fallback = self.frames.get(sprite_state, self.frames["idle"])[phase]
         c.create_image(73, 57+bob-jump, image=custom or fallback)
         rounded_surface(c, 13, 113, 133, 153, 20, "#191a1c", "#252629", "toolbar")
@@ -162,9 +167,11 @@ class DesktopPet:
     def tick(self):
         self.frame += 1
         self.track_pointer()
+        if self.voice or self.working or self.compose or self.popup or self.drag_start:
+            self.jump_started = None
         activity = self.activity()
         appearance = (round(math.sin(self.frame / 21) * (1 if activity == "idle" else 2)),
-                      self.jump_offset(), self.frame % 300 in (295, 296, 297), activity, self.client.screen.is_set(),
+                      self.jump_active(), self.jump_offset(), self.frame % 300 in (295, 296, 297), activity, self.client.screen.is_set(),
                       self.client.playback.mouth_phase if activity == "speaking"
                       else (self.frame // 5) % 4 if activity == "research" else 0,
                       (self.frame // 2) % 5 if activity == "listening" else 0,
@@ -229,14 +236,19 @@ class DesktopPet:
             self.caption_canvas.itemconfigure("status", fill=color)
         self.root.after(33, self.tick)
 
-    def jump_offset(self):
+    def jump_active(self, now=None):
         if self.jump_started is None:
-            return 0
-        elapsed = time.monotonic() - self.jump_started
-        if elapsed >= .5:
+            return False
+        now = time.monotonic() if now is None else now
+        if now - self.jump_started >= self.jump_duration:
             self.jump_started = None
+            return False
+        return True
+
+    def jump_offset(self):
+        if not self.jump_active() or self.jump_has_art:
             return 0
-        t = elapsed / .5
+        t = (time.monotonic() - self.jump_started) / self.jump_duration
         return round(8 * 4 * t * (1-t))
 
     def initialize_hover(self):
@@ -262,7 +274,6 @@ class DesktopPet:
             self.outside_since = None
             return
         if not inside:
-            self.jump_started = None
             self.outside_since = self.outside_since if self.outside_since is not None else now
             if now - self.outside_since >= .18:
                 self.hover_armed = True
@@ -271,7 +282,11 @@ class DesktopPet:
                     and not self.voice and not self.working
                     and not self.menu and not self.compose and not self.popup and not self.drag_start):
                 self.hover_armed = False
-                self.jump_started = now
+                if not self.jump_active(now):
+                    duration = self.artwork.duration("jump")
+                    self.jump_has_art = duration > 0
+                    self.jump_duration = duration / 1000 if duration else .5
+                    self.jump_started = now
             self.outside_since = None
         self.pointer_inside, self.last_pointer = inside, pointer
 

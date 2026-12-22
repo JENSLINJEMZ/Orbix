@@ -103,13 +103,29 @@ class PetArtwork:
         self.state = None
         self.started = 0
 
-    def frame(self, state, elapsed_ms):
+    def duration(self, state):
+        """Return the source animation duration, or zero if unavailable."""
+        if not self.folder:
+            return 0
+        path = artwork(self.folder, STATE_ART.get(state, "main"))
+        if not path:
+            return 0
+        try:
+            if path not in self.sources:
+                self.sources[path] = load_frames(path)
+            return sum(self.sources[path][1])
+        except (OSError, ValueError):
+            return 0
+
+    def frame(self, state, elapsed_ms, started_ms=None, loop=True):
         from .pet_animation import quiet_frames
         if not self.folder:
             return None
         if state != self.state:
             self.state, self.started = state, elapsed_ms
-        path = artwork(self.folder, STATE_ART.get(state, "main")) or artwork(self.folder, "main")
+        path = artwork(self.folder, STATE_ART.get(state, "main"))
+        if not path and state != "jump":
+            path = artwork(self.folder, "main")
         if not path:
             return None
         quiet = state in ("idle", "listening")
@@ -129,7 +145,8 @@ class PetArtwork:
         if not entry:
             return None
         frames, durations = entry
-        position = (elapsed_ms - self.started) % sum(durations)
+        position = max(0, elapsed_ms - (self.started if started_ms is None else started_ms))
+        position = position % sum(durations) if loop else min(position, sum(durations) - 1)
         for frame, duration in zip(frames, durations):
             if position < duration:
                 return frame
