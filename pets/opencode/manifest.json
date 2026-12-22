@@ -1,10 +1,7 @@
 {
   "label": "OpenCode",
-  "agent": "OpenCode",
-  "mark": "<>",
-  "color": "#65de89",
+  "agent": "OpenCode companion",
+  "color": "#a7a7a7",
   "ambient_animation": true,
-  "source": "Gemini_Generated_Image_23fa90d93f228e34.png",
-  "brand_mark_source": "https://opencode.ai/brand/files/opencode-logo-light-square.png",
-  "brand_mark_license": "OpenCode brand asset; OpenCode is a third-party trademark"
+  "brand_mark_source": "https://opencode.ai/brand/files/opencode-logo-light-square.png"
 }

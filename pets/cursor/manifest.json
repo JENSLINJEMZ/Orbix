@@ -1,10 +1,7 @@
 {
   "label": "Cursor",
-  "agent": "Cursor",
-  "mark": ">_",
-  "color": "#44f090",
+  "agent": "Cursor companion",
+  "color": "#99a4b6",
   "ambient_animation": true,
-  "source": "Gemini_Generated_Image_23fa90d93f228e34.png",
-  "brand_mark_source": "https://cdn.simpleicons.org/cursor",
-  "brand_mark_license": "Simple Icons (CC0); Cursor is a third-party trademark"
+  "brand_mark_source": "https://cdn.simpleicons.org/cursor"
 }

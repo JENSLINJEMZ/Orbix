@@ -1,8 +1,8 @@
 {
-  "label": "Cline",
-  "agent": "Cline",
-  "mark": "◇",
-  "color": "#63e6cf",
+  "label": "Cosmo",
+  "agent": "",
+  "mark": "●",
+  "color": "#71bdff",
   "ambient_animation": true,
   "source": "Gemini_Generated_Image_23fa90d93f228e34.png"
 }

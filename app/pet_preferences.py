@@ -27,7 +27,11 @@ def save_preferences(**changes):
 
 def pages():
     pets = available_pets()
-    order = sorted(pets, key=lambda name: (0 if name == "codex" else 1 if name == "shiro" else 2, name))
+    branded = {"claude", "cursor", "gemini", "opencode"}
+    order = sorted(pets, key=lambda name: (
+        0 if name == "codex" else 1 if name == "shiro" else 2 if name in branded else 3,
+        name,
+    ))
     result = []
     for name in order:
         manifest = pet_manifest(pets[name])

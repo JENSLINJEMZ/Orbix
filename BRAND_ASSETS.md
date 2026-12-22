@@ -1,8 +1,9 @@
 # Brand asset notes
 
-ORBits includes small brand marks in the Pages picker so optional companions
-are easy to recognize. They are identification cues only; ORBits is not
-affiliated with or endorsed by Anthropic, Google, Cursor, or Anomaly.
+ORBits includes four separate coding-agent companions. Each has its own page
+and its corresponding brand mark as the head of a small animated helper. The
+brand mark is kept intact. ORBits is not affiliated with or endorsed by
+Anthropic, Google, Cursor, or Anomaly.
 
 - Claude: Simple Icons, `https://cdn.simpleicons.org/claude`
 - Cursor: Simple Icons, `https://cdn.simpleicons.org/cursor`

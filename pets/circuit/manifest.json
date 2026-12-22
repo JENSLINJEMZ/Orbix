@@ -1,8 +1,8 @@
 {
-  "label": "Windsurf",
-  "agent": "Windsurf",
-  "mark": "≈",
-  "color": "#b78cff",
+  "label": "Circuit",
+  "agent": "",
+  "mark": "<>",
+  "color": "#65de89",
   "ambient_animation": true,
   "source": "Gemini_Generated_Image_23fa90d93f228e34.png"
 }
