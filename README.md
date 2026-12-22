@@ -1,87 +1,61 @@
-# Screen Assistant · Phase 1
+# Screen Assistant
 
-A browser-based monitor sharing prototype with a Python relay and Gemini Live. Works on Windows, macOS and Linux with a desktop browser that supports screen capture and AudioWorklet. Browser permission prompts require user interaction.
+A local screen-sharing and voice assistant powered by Gemini Live. Includes a floating desktop companion, a browser dashboard, text chat, screen capture, and assistant tools.
 
-## Architecture
+## Windows quick start
 
-```text
-Browser monitor picker → canvas JPEG (up to 1 fps) ─┐
-Microphone → AudioWorklet → 16 kHz mono PCM ──────┼→ WebSocket → FastAPI → Gemini Live
-Text question → JSON ────────────────────────────┘                 │
-Browser transcript + 24 kHz audio playback ← WebSocket ←──────────┘
-```
+1. Download **ScreenAssistant.exe** from the repository's Releases page.
+2. Double-click it. The server starts in the background with a notification-area icon.
+3. Open Windows **Show hidden icons** if needed. Right-click the Screen Assistant icon and choose **Gemini settings** to enter your API key and Live model. Save to restart.
+4. Choose **Show desktop pet** or **Open dashboard** from the tray menu. Screen sharing starts only when you choose a monitor.
+5. Choose **Quit** from the tray menu to exit.
 
-The browser owns capture and displays a preview. The browser source picker determines which displays are available. If the browser reports a non-monitor surface, the app asks the user to select a monitor. The relay forwards frames and audio to one Gemini session per browser connection. The API key stays in the Python process. Text questions and microphone input share the same Live session. Replies use native audio with output transcription enabled.
+The executable runs without a separate Python installation. The first launch uses demo mode until Gemini settings are configured. Your key stays in the local configuration file under `%LOCALAPPDATA%\ScreenAssistant\.env`, or in an existing `.env` beside the executable. Keep this file private. Screen frames and microphone audio are sent to Google while enabled. API usage may incur charges.
 
-## Project structure
+## Source and development
 
-```text
-screen-assistant/
-  app/
-    __init__.py
-    main.py             FastAPI routes and Gemini relay
-    protocol.py         Browser message parsing
-  web/
-    index.html          Controls and preview
-    client.js           Capture, transport and playback
-    pcm-worklet.js      Microphone conversion
-    style.css           Styling
-  tests/
-    test_app.py         Demo WebSocket and HTTP tests
-    test_protocol.py    Message parsing tests
-  .env.example          Local configuration template
-  requirements.txt      Python dependencies
-```
-
-## Install and run
-
-Use Python 3.11 or newer. Open a terminal in this directory. On Windows PowerShell:
+Use Python 3.11 or newer on Windows.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+.\.venv\Scripts\python.exe launcher.py
 ```
 
-On macOS or Linux:
+Edit `.env` locally or use the launcher's settings. Set `DEMO_MODE=false` and provide `GEMINI_API_KEY` and `GEMINI_MODEL` for live use.
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-cp .env.example .env
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+## Build the executable
+
+```powershell
+.\build.ps1
 ```
 
-Open http://localhost:8000 in a desktop browser. Click **Share monitor** and select an entire screen. Demo mode is enabled by default. It acknowledges frames and questions without sending them to Gemini. Enable the microphone separately if desired. Stop sharing to end the connection.
+The output is `dist\ScreenAssistant.exe`. The build uses PyInstaller and bundles the Python runtime and dashboard files. Build on Windows to produce a Windows executable. The GitHub Actions **Build Windows** workflow also produces a downloadable artifact. Attach the executable to a GitHub Release for distribution.
 
-## Connect Gemini
+## Project structure
 
-Create an API key in Google AI Studio. Edit `.env` and set `GEMINI_API_KEY` to the key, `DEMO_MODE=false`, and `GEMINI_MODEL` to a Live model available to your account. The example uses `gemini-live-1`. Restart the server after editing `.env`.
+```text
+launcher.py              Background launcher and settings
+ScreenAssistant.spec     PyInstaller configuration
+build.ps1                Windows build script
+app/                     FastAPI relay, pet, audio, and tools
+assets/                  Windows application icon
+web/                     Browser dashboard
+tests/                   Automated tests
+.env.example             Configuration template
+```
 
-Share a monitor, wait for the connected status, then ask a question in the text box or enable the microphone and speak. Voice replies and their transcriptions appear when the model responds. Screen frames and microphone audio are sent to Google while enabled. Avoid sharing sensitive content. API usage may incur charges.
-
-## Test
-
-Run from the project directory after installing dependencies.
+## Tests
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
+# After building, test the packaged server and pet
+.\dist\ScreenAssistant.exe --smoke-test
 ```
 
-On macOS or Linux use `.venv/bin/python -m pytest -q`.
+The smoke test writes its result to `%LOCALAPPDATA%\ScreenAssistant\assistant.log`.
 
-For a manual demo test, verify the preview appears, the status reports demo mode, a typed question receives a demo acknowledgement, and stopping sharing closes the preview. For a live test, configure the key and model, share a screen with readable text, and ask the assistant to describe it. Test a second question and microphone input, then stop sharing.
+## Privacy and tools
 
-## Transport
-
-Browser-to-server binary messages begin with one byte. Type `1` is JPEG data and type `2` is little-endian signed 16-bit mono PCM at 16 kHz. Text messages are JSON with `type: "text"` and a `text` string. Server messages are JSON events including `ready`, `transcript`, `user_transcript`, `audio`, `interrupted`, `turn_complete`, `status` and `error`. Audio events contain base64 PCM at 24 kHz. The client skips frames when its socket buffer is busy.
-
-## Phase 1 boundaries
-
-This is a local prototype. It does not include multi-user accounts, deployment infrastructure, persistent conversation history or automatic reconnection. A dropped connection requires sharing again. Screen resolution is reduced to at most 1280 pixels on the longest edge. Gemini session duration and model availability depend on the service. Browser and OS capture permissions may vary.
-
-## References
-
-- [Gemini Live SDK guide](https://ai.google.dev/gemini-api/docs/live-api/get-started-sdk)
-- [Gemini Live capabilities](https://ai.google.dev/gemini-api/docs/live-api/capabilities)
+The local server binds to the loopback address. Sharing and microphone input are opt-in. Research and website requests can send queries or URLs to external providers. Image generation and live responses depend on your Gemini account's model access and quota.

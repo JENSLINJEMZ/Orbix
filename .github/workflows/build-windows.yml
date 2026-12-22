@@ -1,0 +1,24 @@
+name: Build Windows
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+      - name: Test
+        shell: pwsh
+        run: ./.venv/Scripts/python.exe -m pytest -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScreenAssistant-Windows
+          path: dist/ScreenAssistant.exe
