@@ -1,7 +1,10 @@
 from PyInstaller.utils.hooks import collect_submodules, collect_data_files
 from pathlib import Path
 
-hidden = collect_submodules("google.genai") + collect_submodules("uvicorn")
+hidden = collect_submodules(
+    "google.genai",
+    filter=lambda name: "local_tokenizer" not in name and "_test" not in name and ".tests" not in name,
+) + collect_submodules("uvicorn")
 hidden += ["app.desktop_pet", "sounddevice", "_sounddevice_data", "pystray._win32"]
 data = [("web", "web")] + collect_data_files("_sounddevice_data")
 root = Path(SPECPATH)
