@@ -67,6 +67,7 @@ def main():
 
     smoke = "--smoke-test" in sys.argv
     from app.tray import acquire_instance, release_instance, make_tray
+    from app.pet_settings_window import open_settings
     instance = True if smoke else acquire_instance()
     if instance is None:
         return
@@ -115,6 +116,18 @@ def main():
     root.withdraw()
     actions = queue.Queue()
     tray = make_tray(actions)
+    settings_window = None
+
+    def show_settings():
+        nonlocal settings_window
+        if settings_window and settings_window.winfo_exists():
+            settings_window.lift()
+            settings_window.focus_force()
+            return
+        def changed():
+            from app.tray import tray_image
+            tray.icon = tray_image()
+        settings_window = open_settings(root, changed)
 
     from app.pet_assets import selected_pet
     last_pet = selected_pet()
@@ -143,7 +156,7 @@ def main():
                 elif action == "dashboard":
                     webbrowser.open(url)
                 elif action == "dashboard_settings":
-                    webbrowser.open(url + "/?settings=1")
+                    show_settings()
                 elif action == "quit":
                     root.quit()
                     return

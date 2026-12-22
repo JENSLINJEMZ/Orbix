@@ -1,5 +1,4 @@
 import asyncio
-import webbrowser
 import time
 from types import SimpleNamespace
 
@@ -7,6 +6,7 @@ from app.pet_art import pet_frame
 from app.pet_client import encode_screen
 from app import main
 from app import pet_control
+from app import desktop_pet
 from app.desktop_pet import DesktopPet
 
 
@@ -51,9 +51,21 @@ def test_pet_receives_active_shared_frame():
     asyncio.run(scenario())
 
 
-def test_pet_settings_opens_shared_dashboard_ui(monkeypatch):
-    monkeypatch.setenv("SCREEN_ASSISTANT_PORT", "8123")
+def test_pet_settings_opens_native_shared_window(monkeypatch):
     opened = []
-    monkeypatch.setattr(webbrowser, "open", opened.append)
-    DesktopPet.__new__(DesktopPet).show_settings()
-    assert opened == ["http://127.0.0.1:8123/?settings=1"]
+    class Window:
+        def winfo_exists(self):
+            return True
+        def lift(self):
+            pass
+        def focus_force(self):
+            pass
+    monkeypatch.setattr(desktop_pet, "open_settings", lambda parent, changed: opened.append((parent, changed)) or Window())
+    pet = DesktopPet.__new__(DesktopPet)
+    pet.root = object()
+    pet.settings_window = None
+    pet.show_settings()
+    assert len(opened) == 1
+    assert opened[0][0] is pet.root
+    pet.show_settings()
+    assert len(opened) == 1

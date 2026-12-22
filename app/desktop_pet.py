@@ -12,6 +12,7 @@ from .pet_assets import PetArtwork, desktop_sprite
 from .pet_client import PetClient
 from .pet_menu import PetMenu, WIDTH
 from .pet_preferences import preferences, save_preferences
+from .pet_settings_window import open_settings
 
 KEY = "#ff00ff"
 BG = "#202438"
@@ -70,6 +71,7 @@ class DesktopPet:
         self.working = False
         self.headphones = tk.BooleanVar(value=prefs["headphones"])
         self.client.headphones = prefs["headphones"]
+        self.settings_window = None
         self.next_preferences_check = 0
         self.popup = None
         self.compose = None
@@ -698,10 +700,17 @@ class DesktopPet:
         self.client.headphones = values["headphones"]
 
     def show_settings(self):
-        import os
-        import webbrowser
-        port = os.environ.get("SCREEN_ASSISTANT_PORT", "8000")
-        webbrowser.open(f"http://127.0.0.1:{port}/?settings=1")
+        if self.settings_window and self.settings_window.winfo_exists():
+            self.settings_window.lift()
+            self.settings_window.focus_force()
+            return
+        self.settings_window = open_settings(self.root, self.settings_changed)
+
+    def settings_changed(self):
+        self.sync_preferences()
+        if self.artwork.refresh_selection(int(time.monotonic() * 1000), force=True):
+            self.jump_started = None
+            self.last_draw = None
 
     def menu_items(self):
         def captions():
