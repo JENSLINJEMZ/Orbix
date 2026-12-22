@@ -1,7 +1,9 @@
 {
+  "id": "gemini",
   "label": "Gemini",
-  "agent": "Gemini CLI companion",
-  "color": "#8e75b2",
+  "description": "Gemini coding assistant companion",
+  "agent": "Gemini companion",
+  "color": "#589cff",
   "ambient_animation": true,
-  "brand_mark_source": "https://cdn.simpleicons.org/googlegemini"
+  "source_image": "Gemini_Generated_Image_80038a4a5e4b12d2 (2).png"
 }

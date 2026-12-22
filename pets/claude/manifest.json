@@ -1,7 +1,9 @@
 {
+  "id": "claude",
   "label": "Claude",
-  "agent": "Claude Code companion",
-  "color": "#d97757",
+  "description": "Claude coding assistant companion",
+  "agent": "Claude companion",
+  "color": "#dc8062",
   "ambient_animation": true,
-  "brand_mark_source": "https://cdn.simpleicons.org/claude"
+  "source_image": "Gemini_Generated_Image_80038a4a5e4b12d2.png"
 }

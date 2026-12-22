@@ -27,7 +27,7 @@ def save_preferences(**changes):
 
 def pages():
     pets = available_pets()
-    branded = {"claude", "cursor", "gemini", "opencode"}
+    branded = {"claude", "gemini", "grok", "opencode"}
     order = sorted(pets, key=lambda name: (
         0 if name == "codex" else 1 if name == "shiro" else 2 if name in branded else 3,
         name,

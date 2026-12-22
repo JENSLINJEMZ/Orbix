@@ -1,0 +1,9 @@
+{
+  "id": "grok",
+  "label": "Grok",
+  "description": "Grok coding assistant companion",
+  "agent": "Grok companion",
+  "color": "#dce4ee",
+  "ambient_animation": true,
+  "source_image": "Gemini_Generated_Image_80038a4a5e4b12d2 (1).png"
+}

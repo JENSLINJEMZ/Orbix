@@ -1,7 +1,9 @@
 {
+  "id": "opencode",
   "label": "OpenCode",
+  "description": "OpenCode coding assistant companion",
   "agent": "OpenCode companion",
-  "color": "#a7a7a7",
+  "color": "#e9edf2",
   "ambient_animation": true,
-  "brand_mark_source": "https://opencode.ai/brand/files/opencode-logo-light-square.png"
+  "source_image": "Gemini_Generated_Image_80038a4a5e4b12d2 (3).png"
 }

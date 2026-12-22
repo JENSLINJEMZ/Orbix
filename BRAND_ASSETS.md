@@ -1,18 +1,5 @@
-# Brand asset notes
+# Coding assistant companion artwork
 
-ORBits includes four separate coding-agent companions. Each has its own page
-and its corresponding brand mark as the head of a small animated helper. The
-brand mark is kept intact. ORBits is not affiliated with or endorsed by
-Anthropic, Google, Cursor, or Anomaly.
+The Claude, Gemini, Grok, and OpenCode companion artwork uses the four image files supplied by the project owner. Each companion is a separate selectable page with its own motion states. The source images are kept in the corresponding `pets/<name>/processed/brand-source.png` file.
 
-- Claude: Simple Icons, `https://cdn.simpleicons.org/claude`
-- Cursor: Simple Icons, `https://cdn.simpleicons.org/cursor`
-- Gemini: Simple Icons, `https://cdn.simpleicons.org/googlegemini`
-- OpenCode: OpenCode square logo, `https://opencode.ai/brand/files/opencode-logo-light-square.png`
-
-Simple Icons publishes its icon set under CC0 1.0. Brand names and marks remain
-the property of their respective owners. The marks are displayed separately
-from the ORBits name and the pet artwork.
-
-Cursor's brand guidance is at `https://cursor.com/en-US/brand`; OpenCode's
-brand and trademark notes are at `https://opencode.ai/brand`.
+These are community-made companion treatments of supplied logos. ORBits is not affiliated with or endorsed by Anthropic, Google, xAI, or OpenCode.
