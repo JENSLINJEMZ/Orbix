@@ -57,7 +57,6 @@ removes the background and aligns the frames. Review the generated
 Shiro stands quietly with a subtle tail movement when idle or listening.
 Hovering produces a single gentle bounce. The talking animation runs while
 voice playback is active. The brows pose is used for research.
-Use **Tray → Aura color** to choose Pink, Blue, Black, Off, or a custom color.
 Changes apply to the running pet and are saved locally.
 Original artwork stays in the pet folder.
 

@@ -10,7 +10,6 @@ from PIL import Image, ImageTk
 from .pet_art import pet_frame
 from .pet_assets import PetArtwork
 from .pet_client import PetClient
-from .pet_color_dialog import edit_color
 from .pet_menu import PetMenu, WIDTH
 
 KEY = "#ff00ff"
@@ -141,9 +140,6 @@ class DesktopPet:
         art_state = "idle" if jump and activity == "idle" else sprite_state
         custom = self.artwork.frame(art_state, int(time.monotonic() * 1000))
         fallback = self.frames.get(sprite_state, self.frames["idle"])[phase]
-        if self.artwork.background:
-            color = self.artwork.background
-            rounded_surface(c, 18, 4, 128, 109, 22, color, color, "pet_background")
         c.create_image(73, 57+bob-jump, image=custom or fallback)
         rounded_surface(c, 13, 113, 133, 153, 20, "#191a1c", "#252629", "toolbar")
         # Text button, drawn with lines for consistent rendering on Windows.
@@ -167,9 +163,7 @@ class DesktopPet:
         self.frame += 1
         self.track_pointer()
         activity = self.activity()
-        self.artwork.refresh_appearance(int(time.monotonic() * 1000))
         appearance = (round(math.sin(self.frame / 21) * (1 if activity == "idle" else 2)),
-                      self.artwork.background,
                       self.jump_offset(), self.frame % 300 in (295, 296, 297), activity, self.client.screen.is_set(),
                       self.client.playback.mouth_phase if activity == "speaking"
                       else (self.frame // 5) % 4 if activity == "research" else 0,
@@ -686,8 +680,6 @@ class DesktopPet:
             ("captions", "Live captions", captions, self.show_captions.get()),
             ("headphones", "Headphone mode", headphones, self.headphones.get()),
             None,
-            ("aura", "Edit aura…", lambda: edit_color(self.root, "aura"), None),
-            ("background", "Edit background…", lambda: edit_color(self.root, "background"), None),
             None,
             ("close", "Close pet", self.close, None),
         ]

@@ -85,30 +85,15 @@ def load_frames(path):
 
 class PetArtwork:
     def __init__(self, master):
-        from .pet_appearance import read_aura, read_background
         self.master = master
         self.folder = available_pets().get(selected_pet())
         self.cache = {}
         self.sources = {}
         self.state = None
         self.started = 0
-        self.aura = read_aura()
-        self.background = read_background()
-        self.next_aura_check = 0
-
-    def refresh_appearance(self, elapsed_ms):
-        from .pet_appearance import read_aura, read_background
-        if elapsed_ms >= self.next_aura_check:
-            color = read_aura()
-            if color != self.aura:
-                self.aura = color
-                self.cache.clear()
-            self.background = read_background()
-            self.next_aura_check = elapsed_ms + 1000
 
     def frame(self, state, elapsed_ms):
-        from .pet_appearance import quiet_frames, with_aura
-        self.refresh_appearance(elapsed_ms)
+        from .pet_animation import quiet_frames
         if not self.folder:
             return None
         if state != self.state:
@@ -117,7 +102,7 @@ class PetArtwork:
         if not path:
             return None
         quiet = state in ("idle", "listening")
-        key = (path, quiet, self.aura)
+        key = (path, quiet)
         if key not in self.cache:
             try:
                 if path not in self.sources:
@@ -125,7 +110,7 @@ class PetArtwork:
                 frames, durations = self.sources[path]
                 if quiet:
                     frames, durations = quiet_frames(frames, self.folder.name.casefold() == "shiro")
-                self.cache[key] = ([ImageTk.PhotoImage(with_aura(f, self.aura), master=self.master)
+                self.cache[key] = ([ImageTk.PhotoImage(f, master=self.master)
                                     for f in frames], durations)
             except (OSError, ValueError):
                 self.cache[key] = None
