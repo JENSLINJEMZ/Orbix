@@ -8,7 +8,7 @@ from tkinter import filedialog, font as tkfont
 from PIL import Image, ImageTk
 
 from .pet_art import pet_frame
-from .pet_assets import PetArtwork
+from .pet_assets import PetArtwork, desktop_sprite
 from .pet_client import PetClient
 from .pet_menu import PetMenu, WIDTH
 
@@ -60,7 +60,7 @@ class DesktopPet:
         self.root.configure(bg=background)
         self.canvas = tk.Canvas(self.root, width=146, height=HEIGHT, bg=background, highlightthickness=0)
         self.canvas.pack()
-        self.frames = {state: [ImageTk.PhotoImage(pet_frame(i, state), master=self.root) for i in range(4)]
+        self.frames = {state: [ImageTk.PhotoImage(desktop_sprite(pet_frame(i, state)), master=self.root) for i in range(4)]
                        for state in ("idle", "listening", "speaking", "research", "looking", "jump")}
         self.artwork = PetArtwork(self.root)
         self.client = PetClient()

@@ -58,6 +58,17 @@ def select_pet(name):
     (directory / "pet.json").write_text(json.dumps({"name": name}), encoding="utf-8")
 
 
+def desktop_sprite(image):
+    """Use opaque edge pixels with Windows' color-keyed transparent window.
+
+    Tk blends partially transparent pixels against the window's key color.
+    Thresholding alpha keeps that key color out of the visible sprite edges.
+    """
+    sprite = image.convert("RGBA")
+    sprite.putalpha(sprite.getchannel("A").point(lambda alpha: 255 if alpha >= 128 else 0))
+    return sprite
+
+
 def load_frames(path):
     """Read frames using a shared crop and preserve the source timing."""
     frames, durations = [], []
@@ -110,7 +121,7 @@ class PetArtwork:
                 frames, durations = self.sources[path]
                 if quiet:
                     frames, durations = quiet_frames(frames, self.folder.name.casefold() == "shiro")
-                self.cache[key] = ([ImageTk.PhotoImage(f, master=self.master)
+                self.cache[key] = ([ImageTk.PhotoImage(desktop_sprite(f), master=self.master)
                                     for f in frames], durations)
             except (OSError, ValueError):
                 self.cache[key] = None
