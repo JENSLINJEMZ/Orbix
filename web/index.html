@@ -80,21 +80,45 @@
     <img id="large-image" alt="Generated image">
   </dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
-    <div class="settings-heading"><div><p class="eyebrow">ORBits</p><h2 id="settings-title">Settings</h2></div><button id="close-settings" class="secondary" type="button">Close</button></div>
-    <nav class="settings-tabs" aria-label="Settings sections">
-      <button type="button" data-settings-tab="general" aria-selected="true">General</button>
-      <button type="button" data-settings-tab="pages" aria-selected="false">Pages</button>
-    </nav>
-    <section id="settings-general">
-      <h3>Desktop companion</h3>
-      <label class="settings-option"><span>Live captions<small>Show replies near the pet.</small></span><input id="setting-captions" type="checkbox"></label>
-      <label class="settings-option"><span>Headphone mode<small>Reduce microphone feedback during playback.</small></span><input id="setting-headphones" type="checkbox"></label>
-    </section>
-    <section id="settings-pages" hidden>
-      <h3>Pages</h3><p class="settings-help">Choose the companion displayed on your desktop.</p>
-      <div id="page-list"></div>
-    </section>
-    <p id="settings-status" role="status"></p>
+    <div class="settings-layout">
+      <aside class="settings-sidebar">
+        <div class="settings-brand"><span class="settings-orb" aria-hidden="true"></span><strong>ORBits</strong></div>
+        <p class="settings-kicker">Preferences</p>
+        <nav class="settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+          <button id="tab-general" type="button" role="tab" data-settings-tab="general" aria-controls="settings-general" aria-selected="true">
+            <svg class="icon" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg>General
+          </button>
+          <button id="tab-pages" type="button" role="tab" data-settings-tab="pages" aria-controls="settings-pages" aria-selected="false" tabindex="-1">
+            <svg class="icon" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Pages
+          </button>
+        </nav>
+        <div class="settings-local"><span></span> Local preferences</div>
+      </aside>
+      <div class="settings-main">
+        <header class="settings-heading">
+          <div><p class="settings-kicker">Workspace settings</p><h2 id="settings-title">Settings</h2></div>
+          <button id="close-settings" class="settings-close" type="button" aria-label="Close settings">×</button>
+        </header>
+        <section id="settings-general" role="tabpanel" aria-labelledby="tab-general">
+          <div class="settings-section-title"><h3>General</h3><p>Personalize your desktop companion.</p></div>
+          <label class="settings-option">
+            <span class="setting-icon" aria-hidden="true"><svg class="icon"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h4m3 0h3M7 14h7m3 0h1"/></svg></span>
+            <span class="setting-copy">Live captions<small>Show replies beside your companion.</small></span>
+            <input id="setting-captions" class="setting-switch" type="checkbox">
+          </label>
+          <label class="settings-option">
+            <span class="setting-icon" aria-hidden="true"><svg class="icon"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 12h3v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2Zm16 0h-3v7h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2Z"/></svg></span>
+            <span class="setting-copy">Headphone mode<small>Reduce microphone feedback during playback.</small></span>
+            <input id="setting-headphones" class="setting-switch" type="checkbox">
+          </label>
+        </section>
+        <section id="settings-pages" role="tabpanel" aria-labelledby="tab-pages" hidden>
+          <div class="settings-section-title"><h3>Pages</h3><p>Choose the companion shown on your desktop.</p></div>
+          <div id="page-list"></div>
+        </section>
+        <p id="settings-status" role="status">Changes save automatically</p>
+      </div>
+    </div>
   </dialog>
   <script type="module" src="/client.js"></script>
   <script type="module" src="/settings.js"></script>
