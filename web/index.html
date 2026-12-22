@@ -111,6 +111,23 @@
             <span class="setting-copy">Headphone mode<small>Reduce microphone feedback during playback.</small></span>
             <input id="setting-headphones" class="setting-switch" type="checkbox">
           </label>
+          <div class="settings-option settings-api-option">
+            <span class="setting-icon" aria-hidden="true"><svg class="icon"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 3 3-8 8m-3-3 3 3m3-9 3 3"/></svg></span>
+            <span class="setting-copy">Gemini API<small id="api-key-status">Checking saved key…</small></span>
+            <button id="edit-api-key" class="settings-action" type="button">Add key</button>
+          </div>
+          <div id="api-key-editor" class="api-key-editor" hidden>
+            <label for="api-key-input">Gemini API key</label>
+            <div class="api-key-entry">
+              <input id="api-key-input" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste your Gemini API key">
+              <button id="toggle-api-key" type="button" aria-label="Show API key">Show</button>
+            </div>
+            <div class="api-key-actions">
+              <button id="cancel-api-key" class="settings-action settings-action-muted" type="button">Cancel</button>
+              <button id="save-api-key" class="settings-action" type="button">Save key</button>
+            </div>
+            <p id="api-key-message" role="status"></p>
+          </div>
         </section>
         <section id="settings-pages" role="tabpanel" aria-labelledby="tab-pages" hidden>
           <div class="settings-section-title"><h3>Pages</h3><p>Choose the companion shown on your desktop.</p></div>

@@ -46,6 +46,15 @@ function render(state) {
   }
 }
 
+async function loadApiStatus() {
+  const response = await fetch('/api/settings/gemini');
+  if (!response.ok) throw new Error('Could not check API key.');
+  const state = await response.json();
+  el('api-key-status').textContent = state.configured ? 'Saved key ' + state.masked : 'Add a Gemini API key to connect.';
+  el('edit-api-key').textContent = state.configured ? 'Update key' : 'Add key';
+  return state;
+}
+
 async function load() {
   const response = await fetch('/api/pet/settings');
   if (!response.ok) throw new Error('Could not load settings.');
@@ -71,6 +80,7 @@ async function openSettings() {
   tab('general');
   dialog.showModal();
   try { await load(); } catch (error) { status.textContent = error.message; }
+  try { await loadApiStatus(); } catch (error) { el('api-key-status').textContent = error.message; }
 }
 el('open-settings').addEventListener('click', openSettings);
 if (new URLSearchParams(location.search).get('settings') === '1') openSettings();
@@ -88,3 +98,37 @@ for (const button of dialog.querySelectorAll('[data-settings-tab]')) {
 }
 el('setting-captions').addEventListener('change', event => save({captions: event.target.checked}));
 el('setting-headphones').addEventListener('change', event => save({headphones: event.target.checked}));
+el('edit-api-key').addEventListener('click', () => {
+  el('api-key-editor').hidden = false;
+  el('api-key-input').value = '';
+  el('api-key-message').textContent = '';
+  el('api-key-input').focus();
+});
+el('cancel-api-key').addEventListener('click', () => { el('api-key-editor').hidden = true; });
+el('toggle-api-key').addEventListener('click', () => {
+  const input = el('api-key-input');
+  const reveal = input.type === 'password';
+  input.type = reveal ? 'text' : 'password';
+  el('toggle-api-key').textContent = reveal ? 'Hide' : 'Show';
+  el('toggle-api-key').setAttribute('aria-label', reveal ? 'Hide API key' : 'Show API key');
+});
+el('save-api-key').addEventListener('click', async () => {
+  const input = el('api-key-input');
+  const message = el('api-key-message');
+  if (!input.value.trim()) { message.textContent = 'Enter an API key first.'; return; }
+  message.textContent = 'Saving…';
+  try {
+    const response = await fetch('/api/settings/gemini', {
+      method: 'PUT', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({api_key: input.value.trim()})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || 'Could not save API key.');
+    input.value = '';
+    el('api-key-editor').hidden = true;
+    await loadApiStatus();
+    status.textContent = 'Gemini API key saved';
+  } catch (error) {
+    message.textContent = error.message;
+  }
+});

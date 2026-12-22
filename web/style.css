@@ -125,6 +125,17 @@ body[data-screen="true"] .empty-screen{display:none}
 .setting-icon{width:40px;height:40px;display:grid;place-items:center;flex:none;background:var(--s-tint);border-radius:11px;color:var(--s-accent)}
 .setting-copy{flex:1;font-weight:700;min-width:0}
 .setting-copy small,.page-details small{display:block;color:var(--s-muted);font-size:12px;font-weight:400}
+.settings-api-option{cursor:default}
+.settings-action{border:1px solid #536a9e;border-radius:9px;padding:7px 12px;background:var(--s-tint);color:var(--s-fg);font-size:12px;font-weight:700;cursor:pointer}
+.settings-action:hover{background:#3b4d79}
+.settings-action-muted{background:var(--s-card);border-color:var(--s-line);color:var(--s-muted)}
+.api-key-editor{margin:0 0 12px 52px;padding:13px;border:1px solid var(--s-line);border-radius:12px;background:#1d2027}
+.api-key-editor>label{display:block;margin-bottom:6px;color:var(--s-muted);font-size:12px;font-weight:650}
+.api-key-entry{display:flex;gap:6px}
+.api-key-entry input{min-width:0;flex:1;border:1px solid var(--s-line);border-radius:8px;background:var(--s-bg);color:var(--s-fg);padding:9px 10px;font:13px ui-monospace,Consolas,monospace}
+.api-key-entry button{border:1px solid var(--s-line);border-radius:8px;background:var(--s-card);color:var(--s-muted);padding:0 11px}
+.api-key-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:9px}
+#api-key-message{margin:7px 0 0;color:var(--s-muted);font-size:12px}
 .setting-switch{appearance:none;flex:none;width:39px;height:23px;border:1px solid #49515e;border-radius:20px;background:#3b414b;cursor:pointer;position:relative;margin:0}
 .setting-switch::before{content:"";position:absolute;width:15px;height:15px;top:3px;left:3px;border-radius:50%;background:var(--s-muted);transition:transform .15s}
 .setting-switch:checked{background:var(--s-accent);border-color:var(--s-accent)}
