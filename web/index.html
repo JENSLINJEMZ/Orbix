@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Screen Assistant</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Screen Assistant</h1>
+    <p>Share a monitor with Gemini and ask questions by text or microphone.</p>
+    <div class="controls">
+      <button id="start">Share monitor</button>
+      <button id="stop" disabled>Stop sharing</button>
+      <button id="mic" disabled>Enable microphone</button>
+      <label><input id="sound" type="checkbox" checked> Play voice replies</label>
+    </div>
+    <p id="status" role="status">Disconnected</p>
+    <video id="preview" autoplay muted playsinline></video>
+    <form id="question">
+      <input id="prompt" placeholder="Ask about the screen" maxlength="4000" required>
+      <button id="send" disabled>Send</button>
+    </form>
+    <h2>Conversation</h2>
+    <div id="log" aria-live="polite"></div>
+  </main>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>

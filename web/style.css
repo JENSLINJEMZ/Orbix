@@ -1,0 +1,11 @@
+body { font: 16px system-ui, sans-serif; background: #f5f7fa; color: #182433; margin: 0; }
+main { max-width: 850px; margin: 2rem auto; padding: 1.5rem; }
+.controls, form { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; }
+button, input { font: inherit; padding: .6rem .9rem; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+input#prompt { flex: 1; min-width: 12rem; }
+video { width: 100%; max-height: 420px; background: #182433; border-radius: 8px; }
+form { margin-top: 1rem; }
+#log { white-space: pre-wrap; overflow-wrap: anywhere; }
+#log p { background: white; padding: .6rem; border-radius: 6px; }
