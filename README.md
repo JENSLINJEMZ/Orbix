@@ -6,7 +6,7 @@ A local screen-sharing and voice assistant powered by Gemini Live. Includes a fl
 
 1. Download **ORBits.exe** from the repository's Releases page or the `releases` folder.
 2. Double-click it. The server starts in the background with a notification-area icon.
-3. Open Windows **Show hidden icons** if needed. Right-click the ORBits icon and choose **Gemini settings** to enter your API key and Live model. Save to restart.
+3. ORBits opens with the Shiro desktop pet visible. Open Windows **Show hidden icons** if needed. Right-click the ORBits icon and choose **Settings → General → Gemini API** to add or update your key.
 4. Choose **Show desktop pet** or **Open dashboard** from the tray menu. Screen sharing starts only when you choose a monitor.
 5. Choose **Quit** from the tray menu to exit.
 

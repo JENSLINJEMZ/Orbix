@@ -33,3 +33,8 @@ def test_existing_artwork_switches_in_place(tmp_path, monkeypatch):
     assert artwork.folder.name == "codex"
     assert not artwork.cache
     assert not artwork.refresh_selection(1100)
+
+
+def test_first_run_uses_shiro_by_default(tmp_path, monkeypatch):
+    monkeypatch.setattr(pet_assets, "data_directory", lambda: tmp_path)
+    assert pet_assets.selected_pet() == "shiro"

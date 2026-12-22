@@ -77,7 +77,6 @@ def make_tray(actions):
         *([pystray.MenuItem("Pets", pystray.Menu(*pet_items))] if pet_items else []),
         pystray.MenuItem("Settings", action("dashboard_settings")),
         pystray.MenuItem("Open dashboard", action("dashboard")),
-        pystray.MenuItem("Gemini settings", action("settings")),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit", action("quit")),
     )

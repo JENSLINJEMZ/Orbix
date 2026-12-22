@@ -11,7 +11,7 @@ import time
 import urllib.request
 import webbrowser
 
-from dotenv import load_dotenv, set_key
+from dotenv import load_dotenv
 
 
 def settings_path():
@@ -110,43 +110,12 @@ def main():
         return
 
     import tkinter as tk
-    from tkinter import messagebox, ttk
 
     root = tk.Tk()
     root.withdraw()
     actions = queue.Queue()
     tray = make_tray(actions)
 
-    def settings():
-        dialog = tk.Toplevel(root)
-        dialog.title("Gemini settings")
-        if os.name == "nt":
-            dialog.attributes("-toolwindow", True)
-        dialog.lift()
-        dialog.grab_set()
-        frame = ttk.Frame(dialog, padding=16)
-        frame.pack()
-        ttk.Label(frame, text="Gemini API key").pack(anchor="w")
-        key = ttk.Entry(frame, width=42, show="*")
-        key.insert(0, os.getenv("GEMINI_API_KEY", ""))
-        key.pack(fill="x", pady=(2, 10))
-        ttk.Label(frame, text="Gemini Live model").pack(anchor="w")
-        model = ttk.Entry(frame, width=42)
-        model.insert(0, os.getenv("GEMINI_MODEL", "gemini-4-live"))
-        model.pack(fill="x", pady=(2, 10))
-        def save():
-            if not key.get().strip() or not model.get().strip():
-                messagebox.showerror("Settings", "Enter an API key and model.", parent=dialog)
-                return
-            config_path.parent.mkdir(parents=True, exist_ok=True)
-            for name, value in (("GEMINI_API_KEY", key.get().strip()),
-                                ("GEMINI_MODEL", model.get().strip()), ("DEMO_MODE", "false")):
-                set_key(str(config_path), name, value)
-            root.restart_requested = True
-            root.quit()
-        ttk.Button(frame, text="Save and restart", command=save).pack(fill="x")
-
-    root.restart_requested = False
     from app.pet_assets import selected_pet
     last_pet = selected_pet()
     next_pet_check = 0
@@ -175,8 +144,6 @@ def main():
                     webbrowser.open(url)
                 elif action == "dashboard_settings":
                     webbrowser.open(url + "/?settings=1")
-                elif action == "settings":
-                    settings()
                 elif action == "quit":
                     root.quit()
                     return
@@ -186,6 +153,9 @@ def main():
             logging.exception("Tray action failed")
         root.after(100, process_actions)
     tray.run_detached()
+    if not start_pet()["running"]:
+        raise RuntimeError("The desktop pet could not start.")
+    logging.info("Desktop pet shown at startup on port %s", port)
     root.after(100, process_actions)
     try:
         root.mainloop()
@@ -196,9 +166,6 @@ def main():
         thread.join(10)
         root.destroy()
         release_instance(instance)
-    if root.restart_requested:
-        command = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(Path(__file__).resolve())]
-        subprocess.Popen(command)
 
 
 if __name__ == "__main__":

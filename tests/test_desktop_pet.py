@@ -1,4 +1,5 @@
 import asyncio
+import webbrowser
 import time
 from types import SimpleNamespace
 
@@ -6,6 +7,7 @@ from app.pet_art import pet_frame
 from app.pet_client import encode_screen
 from app import main
 from app import pet_control
+from app.desktop_pet import DesktopPet
 
 
 def test_sprite_frames():
@@ -47,3 +49,11 @@ def test_pet_receives_active_shared_frame():
         assert state["frame"] == b"jpeg"
         assert sent
     asyncio.run(scenario())
+
+
+def test_pet_settings_opens_shared_dashboard_ui(monkeypatch):
+    monkeypatch.setenv("SCREEN_ASSISTANT_PORT", "8123")
+    opened = []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    DesktopPet.__new__(DesktopPet).show_settings()
+    assert opened == ["http://127.0.0.1:8123/?settings=1"]
