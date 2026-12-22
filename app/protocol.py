@@ -22,6 +22,10 @@ def parse_message(message: dict) -> tuple[str, bytes | str]:
         value = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise ValueError('Invalid JSON') from exc
+    if isinstance(value, dict) and value.get('type') == 'audio_end':
+        return 'audio_end', ''
+    if isinstance(value, dict) and value.get('type') == 'screen_end':
+        return 'screen_end', ''
     if not isinstance(value, dict) or value.get('type') != 'text':
         raise ValueError('Expected a text message')
     prompt = value.get('text')

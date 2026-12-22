@@ -3,28 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#201c1a">
+  <script>if(new URLSearchParams(location.search).has('pet'))document.documentElement.classList.add('pet-window')</script>
   <title>Screen Assistant</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="spark" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></symbol>
+    <symbol id="monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="mic-icon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></symbol>
+    <symbol id="stop-icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="wave" viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-15v20m5-15v10m4-7v4"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"><svg class="icon"><use href="#spark"/></svg></span><span>Screen Assistant</span></div>
+    <div class="connection"><button id="pet-toggle" class="secondary" type="button">Desktop pet</button><span class="indicator"></span><span id="status" role="status">Disconnected</span></div>
+  </header>
   <main>
-    <h1>Screen Assistant</h1>
-    <p>Share a monitor with Gemini and ask questions by text or microphone.</p>
-    <div class="controls">
-      <button id="start">Share monitor</button>
-      <button id="stop" disabled>Stop sharing</button>
-      <button id="mic" disabled>Enable microphone</button>
-      <label><input id="sound" type="checkbox" checked> Play voice replies</label>
+    <div class="page-heading">
+      <div><p class="eyebrow">Workspace</p><h1>Screen session</h1><p class="subtitle">Share your screen and work with Gemini in real time.</p></div>
     </div>
-    <p id="status" role="status">Disconnected</p>
-    <video id="preview" autoplay muted playsinline></video>
-    <form id="question">
-      <input id="prompt" placeholder="Ask about the screen" maxlength="4000" required>
-      <button id="send" disabled>Send</button>
-    </form>
-    <h2>Conversation</h2>
-    <div id="log" aria-live="polite"></div>
+    <section class="session" aria-label="Screen session">
+      <div class="session-bar">
+        <div class="section-name"><svg class="icon"><use href="#monitor"/></svg><strong>Shared screen</strong></div>
+        <span class="session-tag"><span class="indicator"></span><span id="session-label">Not sharing</span></span>
+      </div>
+      <div class="stage">
+        <div class="screen-area">
+          <div class="screen-frame">
+            <video id="preview" autoplay muted playsinline aria-label="Shared screen preview"></video>
+            <div class="empty-screen">
+              <div class="screen-art"><svg class="icon"><use href="#monitor"/></svg><span class="art-spark"><svg class="icon"><use href="#spark"/></svg></span></div>
+              <h2>Your screen goes here</h2>
+              <p>Choose a monitor to start a live session.</p>
+              <button id="start" class="primary"><svg class="icon"><use href="#monitor"/></svg> Share monitor</button>
+            </div>
+          </div>
+        </div>
+        <aside class="assistant" id="assistant-panel" aria-label="Gemini assistant">
+          <div class="assistant-head">
+            <span class="assistant-mark"><svg class="icon"><use href="#spark"/></svg></span>
+            <div><strong>Gemini assistant</strong><small id="voice-state">Text &amp; voice</small></div>
+            <button id="pet-share" class="new-chat" type="button">Share screen</button>
+            <button id="new-chat" class="new-chat" type="button" title="End this session and clear the conversation">New chat</button>
+            <button id="collapse" class="icon-button" type="button" aria-label="Collapse assistant" aria-expanded="true"><svg class="icon"><use href="#chevron"/></svg></button>
+          </div>
+          <div class="assistant-body">
+            <div class="messages">
+              <div class="welcome"><span class="welcome-icon"><svg class="icon"><use href="#spark"/></svg></span><p>What can I help with?</p><small>Ask a question, create an image, research a topic, or share your screen.</small></div>
+              <div id="log" aria-live="polite"></div>
+            </div>
+            <form id="question" class="composer">
+              <label class="sr-only" for="prompt">Question for Gemini</label>
+              <input id="prompt" placeholder="Ask about your screen…" maxlength="4000" required>
+              <button id="mic" class="voice-button" type="button" aria-label="Start voice conversation" aria-pressed="false" title="Start voice conversation"><svg class="icon"><use href="#wave"/></svg><span id="mic-label" class="sr-only">Enable microphone</span></button>
+              <button id="send" class="send" aria-label="Send request"><svg class="icon"><use href="#arrow"/></svg></button>
+            </form>
+          </div>
+        </aside>
+      </div>
+      <div class="session-controls">
+        <div class="control-group">
+          <button id="stop" class="secondary" disabled><svg class="icon"><use href="#stop-icon"/></svg> Stop sharing</button>
+        </div>
+        <label class="sound-control"><svg class="icon"><use href="#volume"/></svg> Voice replies <input id="sound" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+      </div>
+    </section>
+    <p class="footnote">Screen frames and enabled microphone audio are sent to Gemini during a live session.</p>
   </main>
+  <dialog id="image-dialog" aria-label="Generated image preview">
+    <button id="close-image" class="secondary" type="button">Close preview</button>
+    <img id="large-image" alt="Generated image">
+  </dialog>
   <script type="module" src="/client.js"></script>
 </body>
 </html>

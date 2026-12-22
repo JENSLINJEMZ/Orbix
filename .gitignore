@@ -2,3 +2,8 @@
 .env
 __pycache__/
 .pytest_cache/
+dist/
+build/
+work/
+*.log
+*.spec.bak

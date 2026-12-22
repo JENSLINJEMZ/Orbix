@@ -10,6 +10,7 @@ def test_video_and_audio():
 
 def test_text():
     assert parse_message({'text': '{"type":"text","text":" hello "}'}) == ('text', 'hello')
+    assert parse_message({'text': '{"type":"audio_end"}'}) == ('audio_end', '')
 
 
 @pytest.mark.parametrize('message', [
