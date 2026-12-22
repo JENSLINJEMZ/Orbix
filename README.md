@@ -23,7 +23,7 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe launcher.py
 ```
 
-Edit `.env` locally or use the launcher's settings. Set `DEMO_MODE=false` and provide `GEMINI_API_KEY` and `GEMINI_MODEL` for live use.
+Edit `.env` locally or choose **Settings → General → Gemini API** from the desktop pet or dashboard. Enter or update the key there. The key is saved locally and used by new Gemini connections. Set `DEMO_MODE=false` and provide `GEMINI_MODEL` for live use.
 
 ## Build the executable
 
@@ -39,7 +39,7 @@ ORBits loads pets from folders under `pets/`. Shiro is the default. Open
 **Settings → Pages** from the desktop pet's right-click menu or dropdown,
 or from the dashboard. Codex and Shiro are included. The selection is saved
 locally and changes the artwork in the running desktop pet process.
-**General** controls live captions and headphone mode.
+**General** controls live captions, headphone mode, and the Gemini API key.
 
 For a new pet, create `pets/your-pet/main.gif` or `main.png` with a
 transparent background. Optional artwork can be named `jump`, `brows`,

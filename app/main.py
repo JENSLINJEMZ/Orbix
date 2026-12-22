@@ -16,6 +16,7 @@ from .protocol import parse_message
 from .assistant_tools import LIVE_FUNCTIONS, ToolRequest, perform_tool, requested_tool, router as tools_router
 from .screen_context import resolve_query
 from .pet_control import router as pet_router
+from .api_settings import router as api_settings_router
 from .assistant_tools import site_url
 from fastapi import HTTPException
 
@@ -23,6 +24,7 @@ load_dotenv()
 app = FastAPI()
 app.include_router(tools_router)
 app.include_router(pet_router)
+app.include_router(api_settings_router)
 logger = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent.parent / 'web'
 DEMO = os.getenv('DEMO_MODE', 'true').lower() == 'true'
