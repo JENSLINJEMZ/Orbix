@@ -1,5 +1,6 @@
-"""Desktop settings for the shared companion."""
+"""Borderless, shared native settings window for the ORBits companion."""
 import json
+import os
 import tkinter as tk
 import urllib.error
 import urllib.request
@@ -32,7 +33,8 @@ def round_box(canvas, x, y, right, bottom, radius, fill, outline=""):
 class SettingCard(tk.Canvas):
     """A keyboard-operable setting or companion choice."""
     def __init__(self, parent, title, description, kind, active, command, photo=None):
-        super().__init__(parent, height=82, bg=BG, highlightthickness=0, takefocus=True, cursor="hand2")
+        self.height = 82 if kind == "page" else 72
+        super().__init__(parent, height=self.height, bg=BG, highlightthickness=0, takefocus=True, cursor="hand2")
         self.title, self.description, self.kind = title, description, kind
         self.active, self.command, self.photo = active, command, photo
         self.hover = self.focused = False
@@ -64,69 +66,109 @@ class SettingCard(tk.Canvas):
 
     def paint(self):
         width = max(100, self.winfo_width())
+        height = self.height
         self.delete("all")
         fill = HOVER if self.hover else CARD
-        round_box(self, 1, 1, width-2, 80, 15, fill, ACCENT if self.focused else LINE)
-        round_box(self, 13, 17, 59, 63, 12, TINT if self.active else SIDEBAR)
-        if self.photo:
-            self.create_image(36, 40, image=self.photo)
-        else:
-            color = ACCENT
-            def line(*coords):
-                self.create_line(*coords, fill=color, width=2, capstyle="round", joinstyle="round")
-            if self.kind == "captions":
-                self.create_rectangle(23, 29, 49, 49, outline=color, width=2)
-                line(27, 36, 34, 36); line(38, 36, 45, 36)
-                line(27, 42, 37, 42); line(41, 42, 45, 42)
-            else:
-                self.create_arc(23, 27, 49, 53, start=0, extent=180, style="arc", outline=color, width=2)
-                line(24, 40, 24, 48, 29, 48, 29, 40)
-                line(48, 40, 48, 48, 43, 48, 43, 40)
-        self.create_text(72, 28, anchor="w", text=self.title, fill=FG, font=(FONT, 11, "bold"))
-        self.create_text(72, 49, anchor="w", text=self.description, fill=MUTED, font=(FONT, 9),
-                         width=max(50, width-145))
+        round_box(self, 1, 1, width-2, height-2, 14, fill, ACCENT if self.focused else LINE)
         if self.kind == "page":
-            self.create_oval(width-36, 29, width-16, 49, outline=ACCENT if self.active else LINE,
+            round_box(self, 13, 9, 59, height-9, 12, TINT if self.active else SIDEBAR)
+            if self.photo:
+                self.create_image(36, height/2, image=self.photo)
+            self.create_text(72, height/2-7, anchor="w", text=self.title, fill=FG, font=(FONT, 11, "bold"))
+            self.create_text(72, height/2+12, anchor="w", text=self.description, fill=MUTED, font=(FONT, 9))
+            self.create_oval(width-36, height/2-10, width-16, height/2+10,
+                             outline=ACCENT if self.active else LINE,
                              fill=TINT if self.active else fill, width=2)
             if self.active:
-                self.create_oval(width-30, 35, width-22, 43, fill=ACCENT, outline="")
-        elif self.kind == "api":
-            self.create_text(width-29, 40, text="Edit  ›", fill=ACCENT, font=(FONT, 9, "bold"))
+                self.create_oval(width-30, height/2-4, width-22, height/2+4, fill=ACCENT, outline="")
+            return
+        round_box(self, 13, 14, 55, height-14, 11, TINT)
+        if self.kind == "api":
+            self.create_oval(25, height/2-5, 35, height/2+5, outline=ACCENT, width=2)
+            self.create_line(33, height/2-3, 45, height/2-14, fill=ACCENT, width=2)
+            self.create_line(39, height/2-9, 43, height/2-5, fill=ACCENT, width=2)
+            self.create_line(43, height/2-13, 47, height/2-9, fill=ACCENT, width=2)
+        elif self.kind == "captions":
+            self.create_rectangle(23, height/2-10, 45, height/2+10, outline=ACCENT, width=1.5)
+            self.create_line(27, height/2-4, 33, height/2-4, fill=ACCENT, width=1.5)
+            self.create_line(36, height/2-4, 42, height/2-4, fill=ACCENT, width=1.5)
+            self.create_line(27, height/2+3, 38, height/2+3, fill=ACCENT, width=1.5)
         else:
-            round_box(self, width-51, 29, width-13, 51, 11, ACCENT if self.active else LINE)
+            self.create_arc(23, height/2-13, 45, height/2+9, start=0, extent=180,
+                            style="arc", outline=ACCENT, width=2)
+            self.create_line(24, height/2-1, 24, height/2+8, 29, height/2+8, 29, height/2-1,
+                            fill=ACCENT, width=2)
+            self.create_line(44, height/2-1, 44, height/2+8, 39, height/2+8, 39, height/2-1,
+                            fill=ACCENT, width=2)
+        self.create_text(70, height/2-7, anchor="w", text=self.title, fill=FG, font=(FONT, 11, "bold"))
+        self.create_text(70, height/2+11, anchor="w", text=self.description, fill=MUTED, font=(FONT, 9),
+                         width=max(50, width-205))
+        if self.kind == "api":
+            label = "Update key" if self.active else "Add key"
+            round_box(self, width-104, height/2-16, width-14, height/2+16, 9, TINT, "#536a9e")
+            self.create_text(width-59, height/2, text=label, fill=FG, font=(FONT, 9, "bold"))
+        else:
+            round_box(self, width-51, height/2-11, width-13, height/2+11, 11,
+                      ACCENT if self.active else "#3b414b", ACCENT if self.active else "#49515e")
             x = width-25 if self.active else width-40
-            self.create_oval(x-7, 33, x+7, 47, fill=BG if self.active else MUTED, outline="")
+            self.create_oval(x-7, height/2-7, x+7, height/2+7,
+                             fill=BG if self.active else MUTED, outline="")
 
 
 def open_settings(parent, on_change):
-    window = tk.Toplevel(parent, bg=BG)
+    window = tk.Toplevel(parent, bg=LINE)
     window.title("ORBits settings")
+    window.overrideredirect(True)
     window.attributes("-topmost", True)
-    window.transient(parent)
-    window.geometry("730x470")
-    window.minsize(630, 390)
-    window.columnconfigure(1, weight=1)
-    window.rowconfigure(0, weight=1)
-    sidebar = tk.Frame(window, bg=SIDEBAR, width=176)
+    window.geometry("760x462")
+    window.minsize(650, 410)
+    shell = tk.Frame(window, bg=BG, highlightthickness=1, highlightbackground=LINE)
+    shell.pack(fill="both", expand=True)
+    shell.columnconfigure(1, weight=1)
+    shell.rowconfigure(0, weight=1)
+    sidebar = tk.Frame(shell, bg=SIDEBAR, width=178)
     sidebar.grid(row=0, column=0, sticky="ns")
     sidebar.pack_propagate(False)
-    main = tk.Frame(window, bg=BG)
-    main.grid(row=0, column=1, sticky="nsew", padx=24, pady=20)
+    main = tk.Frame(shell, bg=BG)
+    main.grid(row=0, column=1, sticky="nsew", padx=26, pady=(21, 15))
     main.columnconfigure(0, weight=1)
-    brand = tk.Canvas(sidebar, width=150, height=57, bg=SIDEBAR, highlightthickness=0)
-    brand.pack(padx=13, pady=(17, 20))
-    brand.create_oval(7, 10, 42, 45, fill=TINT, outline=ACCENT, width=1)
-    brand.create_oval(14, 17, 35, 38, outline=ACCENT, width=2)
-    brand.create_text(51, 27, text="ORBits", anchor="w", fill=FG, font=(FONT, 16, "bold"))
-    tk.Label(sidebar, text="PREFERENCES", bg=SIDEBAR, fg=MUTED, font=(FONT, 8, "bold")).pack(anchor="w", padx=18)
+    main.rowconfigure(2, weight=1)
+
+    brand = tk.Canvas(sidebar, width=150, height=45, bg=SIDEBAR, highlightthickness=0)
+    brand.pack(padx=13, pady=(20, 20))
+    brand.create_oval(7, 5, 42, 40, fill=TINT, outline=ACCENT, width=1)
+    brand.create_oval(14, 12, 35, 33, outline=ACCENT, width=2)
+    brand.create_oval(21, 19, 28, 26, fill=ACCENT, outline="")
+    brand.create_text(51, 22, text="ORBits", anchor="w", fill=FG, font=(FONT, 16, "bold"))
+    tk.Label(sidebar, text="PREFERENCES", bg=SIDEBAR, fg=MUTED,
+             font=(FONT, 8, "bold")).pack(anchor="w", padx=20, pady=(1, 3))
     nav = tk.Frame(sidebar, bg=SIDEBAR)
-    nav.pack(fill="x", padx=10, pady=8)
-    tk.Label(sidebar, text="Saved on this device", bg=SIDEBAR, fg=MUTED,
-             font=(FONT, 9)).pack(side="bottom", anchor="w", padx=18, pady=18)
-    heading = tk.Label(main, bg=BG, fg=FG, font=(FONT, 22, "bold"), anchor="w")
-    heading.grid(row=0, column=0, sticky="ew")
-    subtitle = tk.Label(main, bg=BG, fg=MUTED, font=(FONT, 10), anchor="w", justify="left")
-    subtitle.grid(row=1, column=0, sticky="ew", pady=(2, 15))
+    nav.pack(fill="x", padx=11, pady=2)
+    local = tk.Frame(sidebar, bg=SIDEBAR)
+    local.pack(side="bottom", anchor="w", padx=20, pady=19)
+    tk.Label(local, text="●", bg=SIDEBAR, fg="#76cba3", font=(FONT, 9)).pack(side="left", padx=(0, 6))
+    tk.Label(local, text="Local preferences", bg=SIDEBAR, fg=MUTED,
+             font=(FONT, 8)).pack(side="left")
+
+    header = tk.Frame(main, bg=BG)
+    header.grid(row=0, column=0, sticky="ew")
+    header.columnconfigure(0, weight=1)
+    labels = tk.Frame(header, bg=BG)
+    labels.grid(row=0, column=0, sticky="w")
+    tk.Label(labels, text="WORKSPACE SETTINGS", bg=BG, fg=ACCENT,
+             font=(FONT, 8, "bold")).pack(anchor="w", pady=(0, 3))
+    tk.Label(labels, text="Settings", bg=BG, fg=FG,
+             font=(FONT, 21, "bold")).pack(anchor="w")
+    close = tk.Canvas(header, width=34, height=34, bg=BG, highlightthickness=0, cursor="hand2")
+    round_box(close, 1, 1, 33, 33, 9, CARD, LINE)
+    close.create_text(17, 17, text="×", fill=MUTED, font=(FONT, 15))
+    close.grid(row=0, column=1, sticky="ne")
+    close.bind("<Button-1>", lambda event: window.destroy())
+    close.bind("<Enter>", lambda event: close.itemconfigure(1, fill=HOVER))
+    close.bind("<Leave>", lambda event: close.itemconfigure(1, fill=CARD))
+    rule = tk.Frame(main, bg=LINE, height=1)
+    rule.grid(row=1, column=0, sticky="ew", pady=(11, 9))
+
     area = tk.Frame(main, bg=BG)
     area.grid(row=2, column=0, sticky="nsew")
     viewport = tk.Canvas(area, bg=BG, highlightthickness=0)
@@ -136,29 +178,31 @@ def open_settings(parent, on_change):
     viewport.configure(yscrollcommand=scrollbar.set)
     body = tk.Frame(viewport, bg=BG)
     body_id = viewport.create_window(0, 0, anchor="nw", window=body)
+
     def resize(event=None):
         viewport.itemconfigure(body_id, width=viewport.winfo_width())
         viewport.configure(scrollregion=viewport.bbox("all"))
-        if body.winfo_reqheight() > viewport.winfo_height():
+        if body.winfo_reqheight() > viewport.winfo_height() + 2:
             scrollbar.pack(side="right", fill="y")
         else:
             scrollbar.pack_forget()
+
     body.bind("<Configure>", resize)
     viewport.bind("<Configure>", resize)
     window.bind("<MouseWheel>", lambda event: viewport.yview_scroll(-int(event.delta / 120), "units"))
-    main.rowconfigure(2, weight=1)
-    footer = tk.Label(main, text="Changes save automatically", bg=BG, fg=MUTED, font=(FONT, 9), anchor="w")
+    footer = tk.Label(main, text="Changes save automatically", bg=BG, fg=MUTED,
+                      font=(FONT, 8), anchor="w")
     footer.grid(row=3, column=0, sticky="ew", pady=(10, 0))
-    buttons = {}
-    cards = []
+    buttons, cards, images = {}, [], []
 
     def saved():
         on_change()
         footer.configure(text="Saved")
-        window.after(1800, lambda: footer.configure(text="Changes save automatically") if footer.winfo_exists() else None)
+        window.after(1800, lambda: footer.configure(text="Changes save automatically")
+                     if footer.winfo_exists() else None)
 
     def api_request(method, payload=None):
-        port = int(__import__("os").environ.get("SCREEN_ASSISTANT_PORT", "8000"))
+        port = int(os.environ.get("SCREEN_ASSISTANT_PORT", "8000"))
         request = urllib.request.Request(
             f"http://127.0.0.1:{port}/api/settings/gemini",
             data=json.dumps(payload).encode() if payload is not None else None,
@@ -191,7 +235,6 @@ def open_settings(parent, on_change):
         entry = tk.Entry(content, textvariable=value, show="•", bg=CARD, fg=FG, insertbackground=FG,
                          relief="flat", font=(FONT, 11), width=38)
         entry.pack(fill="x", ipady=8)
-        entry.insert(0, "")
         reveal = tk.BooleanVar(value=False)
         tk.Checkbutton(content, text="Show key while typing", variable=reveal,
                        command=lambda: entry.configure(show="" if reveal.get() else "•"),
@@ -201,19 +244,21 @@ def open_settings(parent, on_change):
                                               else "No API key saved yet"),
                                bg=BG, fg=ACCENT if state["configured"] else MUTED, font=(FONT, 9))
         state_label.pack(anchor="w", pady=(2, 10))
+
         def save():
             if not value.get().strip():
                 state_label.configure(text="Enter an API key first.", fg="#ff9c9c")
                 return
             try:
                 result = api_request("PUT", {"api_key": value.get().strip()})
-            except (RuntimeError, urllib.error.HTTPError) as exc:
+            except RuntimeError:
                 state_label.configure(text="Could not save API key. Check the key and try again.", fg="#ff9c9c")
                 return
             state_label.configure(text="Saved key " + result["masked"], fg=ACCENT)
             value.set("")
             footer.configure(text="Gemini API key saved")
             window.after(1600, lambda: dialog.destroy() if dialog.winfo_exists() else None)
+
         actions = tk.Frame(content, bg=BG)
         actions.pack(fill="x", pady=(8, 0))
         tk.Button(actions, text="Cancel", command=dialog.destroy, bg=CARD, fg=FG,
@@ -228,12 +273,14 @@ def open_settings(parent, on_change):
         for child in body.winfo_children():
             child.destroy()
         cards.clear()
+        images.clear()
         viewport.yview_moveto(0)
         for name, button in buttons.items():
             button.configure(bg=TINT if name == tab else SIDEBAR, fg=FG if name == tab else MUTED)
-        heading.configure(text=tab)
-        subtitle.configure(text="Personalize your desktop companion." if tab == "General"
-                           else "Choose the companion shown on your desktop.")
+        tk.Label(body, text=tab, bg=BG, fg=FG, font=(FONT, 15, "bold")).pack(anchor="w")
+        tk.Label(body, text=("Personalize your desktop companion." if tab == "General"
+                             else "Choose the companion shown on your desktop."),
+                 bg=BG, fg=MUTED, font=(FONT, 9)).pack(anchor="w", pady=(2, 12))
         if tab == "General":
             values = preferences()
             for key, title, description in (
@@ -256,8 +303,8 @@ def open_settings(parent, on_change):
                 configured = api_state["configured"]
             except RuntimeError:
                 api_description, configured = "Manage the key used for Gemini Live.", False
-            api_card = SettingCard(body, "Gemini API", api_description, "api", configured, edit_api)
-            api_card.pack(fill="x", pady=(0, 8))
+            card = SettingCard(body, "Gemini API", api_description, "api", configured, edit_api)
+            card.pack(fill="x", pady=(0, 8))
         else:
             pets = available_pets()
             for page in pages():
@@ -271,14 +318,18 @@ def open_settings(parent, on_change):
                         image = image.crop(box)
                     image.thumbnail((38, 38), Image.Resampling.LANCZOS)
                     photo = ImageTk.PhotoImage(image, master=window)
+                    images.append(photo)
                 except (OSError, ValueError, TypeError):
                     pass
+
                 def choose(n=name):
                     select_pet(n)
                     for item in cards:
                         item.set_active(item is card_by_name[n])
                     saved()
-                card = SettingCard(body, page["label"], "Desktop companion", "page", name == selected_pet(), choose, photo)
+
+                card = SettingCard(body, page["label"], "Desktop companion", "page",
+                                   name == selected_pet(), choose, photo)
                 cards.append(card)
                 card_by_name[name] = card
                 card.pack(fill="x", pady=(0, 8))
@@ -287,10 +338,26 @@ def open_settings(parent, on_change):
     for name in ("General", "Pages"):
         button = tk.Button(nav, text=name, anchor="w", command=lambda n=name: show(n), bd=0,
                            relief="flat", activebackground=HOVER, activeforeground=FG,
-                           font=(FONT, 11, "bold"), padx=14, pady=10, cursor="hand2")
-        button.pack(fill="x", pady=3)
+                           font=(FONT, 10, "bold"), padx=12, pady=8, cursor="hand2")
+        button.pack(fill="x", pady=2)
         buttons[name] = button
+
+    drag = {"offset": None}
+    def start_drag(event):
+        drag["offset"] = (event.x_root - window.winfo_x(), event.y_root - window.winfo_y())
+    def move_drag(event):
+        if drag["offset"]:
+            x = max(0, min(window.winfo_screenwidth()-window.winfo_width(), event.x_root-drag["offset"][0]))
+            y = max(0, min(window.winfo_screenheight()-window.winfo_height(), event.y_root-drag["offset"][1]))
+            window.geometry(f"+{x}+{y}")
+    for widget in (header, labels):
+        widget.bind("<ButtonPress-1>", start_drag)
+        widget.bind("<B1-Motion>", move_drag)
     window.bind("<Escape>", lambda event: window.destroy())
     show("General")
+    window.update_idletasks()
+    x = max(0, (window.winfo_screenwidth()-window.winfo_reqwidth())//2)
+    y = max(0, (window.winfo_screenheight()-window.winfo_reqheight())//2)
+    window.geometry(f"+{x}+{y}")
     window.lift()
     return window
