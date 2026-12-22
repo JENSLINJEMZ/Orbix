@@ -1,5 +1,8 @@
 """Desktop settings for the shared companion."""
+import json
 import tkinter as tk
+import urllib.error
+import urllib.request
 
 from PIL import Image, ImageTk
 
@@ -87,6 +90,8 @@ class SettingCard(tk.Canvas):
                              fill=TINT if self.active else fill, width=2)
             if self.active:
                 self.create_oval(width-30, 35, width-22, 43, fill=ACCENT, outline="")
+        elif self.kind == "api":
+            self.create_text(width-29, 40, text="Edit  ›", fill=ACCENT, font=(FONT, 9, "bold"))
         else:
             round_box(self, width-51, 29, width-13, 51, 11, ACCENT if self.active else LINE)
             x = width-25 if self.active else width-40
@@ -152,6 +157,73 @@ def open_settings(parent, on_change):
         footer.configure(text="Saved")
         window.after(1800, lambda: footer.configure(text="Changes save automatically") if footer.winfo_exists() else None)
 
+    def api_request(method, payload=None):
+        port = int(__import__("os").environ.get("SCREEN_ASSISTANT_PORT", "8000"))
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/settings/gemini",
+            data=json.dumps(payload).encode() if payload is not None else None,
+            headers={"Content-Type": "application/json"}, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return json.loads(response.read())
+        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            raise RuntimeError("Could not reach the local ORBits settings service.") from exc
+
+    def edit_api():
+        try:
+            state = api_request("GET")
+        except RuntimeError as exc:
+            footer.configure(text=str(exc))
+            return
+        dialog = tk.Toplevel(window, bg=BG)
+        dialog.title("Gemini API")
+        dialog.attributes("-topmost", True)
+        dialog.transient(window)
+        dialog.resizable(False, False)
+        dialog.grab_set()
+        content = tk.Frame(dialog, bg=BG)
+        content.pack(fill="both", expand=True, padx=20, pady=18)
+        tk.Label(content, text="Gemini API key", bg=BG, fg=FG,
+                 font=(FONT, 15, "bold")).pack(anchor="w")
+        tk.Label(content, text="Your key stays on this device and is stored with ORBits settings.",
+                 bg=BG, fg=MUTED, font=(FONT, 9), wraplength=360, justify="left").pack(anchor="w", pady=(3, 13))
+        value = tk.StringVar()
+        entry = tk.Entry(content, textvariable=value, show="•", bg=CARD, fg=FG, insertbackground=FG,
+                         relief="flat", font=(FONT, 11), width=38)
+        entry.pack(fill="x", ipady=8)
+        entry.insert(0, "")
+        reveal = tk.BooleanVar(value=False)
+        tk.Checkbutton(content, text="Show key while typing", variable=reveal,
+                       command=lambda: entry.configure(show="" if reveal.get() else "•"),
+                       bg=BG, fg=MUTED, activebackground=BG, activeforeground=FG,
+                       selectcolor=CARD, font=(FONT, 9)).pack(anchor="w", pady=(7, 4))
+        state_label = tk.Label(content, text=("Saved key " + state["masked"] if state["configured"]
+                                              else "No API key saved yet"),
+                               bg=BG, fg=ACCENT if state["configured"] else MUTED, font=(FONT, 9))
+        state_label.pack(anchor="w", pady=(2, 10))
+        def save():
+            if not value.get().strip():
+                state_label.configure(text="Enter an API key first.", fg="#ff9c9c")
+                return
+            try:
+                result = api_request("PUT", {"api_key": value.get().strip()})
+            except (RuntimeError, urllib.error.HTTPError) as exc:
+                state_label.configure(text="Could not save API key. Check the key and try again.", fg="#ff9c9c")
+                return
+            state_label.configure(text="Saved key " + result["masked"], fg=ACCENT)
+            value.set("")
+            footer.configure(text="Gemini API key saved")
+            window.after(1600, lambda: dialog.destroy() if dialog.winfo_exists() else None)
+        actions = tk.Frame(content, bg=BG)
+        actions.pack(fill="x", pady=(8, 0))
+        tk.Button(actions, text="Cancel", command=dialog.destroy, bg=CARD, fg=FG,
+                  relief="flat", padx=12, pady=7).pack(side="right")
+        tk.Button(actions, text="Save key", command=save, bg=ACCENT, fg=BG,
+                  relief="flat", padx=13, pady=7, font=(FONT, 9, "bold")).pack(side="right", padx=(0, 7))
+        dialog.bind("<Escape>", lambda event: dialog.destroy())
+        dialog.bind("<Return>", lambda event: save())
+        entry.focus_set()
+
     def show(tab):
         for child in body.winfo_children():
             child.destroy()
@@ -177,6 +249,15 @@ def open_settings(parent, on_change):
                 card = SettingCard(body, title, description, key, values[key], change)
                 controls[key] = card
                 card.pack(fill="x", pady=(0, 8))
+            try:
+                api_state = api_request("GET")
+                api_description = ("Saved key " + api_state["masked"] if api_state["configured"]
+                                   else "Add a Gemini API key to connect.")
+                configured = api_state["configured"]
+            except RuntimeError:
+                api_description, configured = "Manage the key used for Gemini Live.", False
+            api_card = SettingCard(body, "Gemini API", api_description, "api", configured, edit_api)
+            api_card.pack(fill="x", pady=(0, 8))
         else:
             pets = available_pets()
             for page in pages():
