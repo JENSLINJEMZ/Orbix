@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 
 from PIL import Image, ImageTk
+import math
 
 from .pet_assets import artwork, available_pets, select_pet, selected_pet
 from .pet_preferences import pages, preferences, save_preferences
@@ -33,10 +34,12 @@ def round_box(canvas, x, y, right, bottom, radius, fill, outline=""):
 class SettingCard(tk.Canvas):
     """A keyboard-operable setting or companion choice."""
     def __init__(self, parent, title, description, kind, active, command, photo=None):
-        self.height = 82 if kind == "page" else 72
+        self.height = 170 if kind == "page" else 72
         super().__init__(parent, height=self.height, bg=BG, highlightthickness=0, takefocus=True, cursor="hand2")
         self.title, self.description, self.kind = title, description, kind
         self.active, self.command, self.photo = active, command, photo
+        self.backdrop = None
+        self.backdrop_size = None
         self.hover = self.focused = False
         self.bind("<Configure>", lambda event: self.paint())
         self.bind("<Enter>", lambda event: self.hovering(True))
@@ -64,24 +67,49 @@ class SettingCard(tk.Canvas):
         self.active = value
         self.paint()
 
+    def preview_background(self, width, height):
+        size = (max(1, width), max(1, height))
+        if self.backdrop_size != size:
+            image = Image.new("RGBA", size)
+            pixels = image.load()
+            cx, cy = (size[0]-1)/2, (size[1]-1)/2
+            radius = math.sqrt(cx*cx + cy*cy) or 1
+            outer, inner = (31, 35, 45), (53, 65, 101)
+            for y in range(size[1]):
+                for x in range(size[0]):
+                    strength = max(0.0, 1 - math.sqrt((x-cx)**2 + (y-cy)**2)/radius) ** 1.7
+                    pixels[x, y] = tuple(round(a+(b-a)*strength) for a,b in zip(outer, inner)) + (255,)
+            mask = Image.new("L", size)
+            from PIL import ImageDraw
+            ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0]-1, size[1]-1), radius=12, fill=255)
+            image.putalpha(mask)
+            self.backdrop = ImageTk.PhotoImage(image, master=self)
+            self.backdrop_size = size
+        return self.backdrop
+
     def paint(self):
         width = max(100, self.winfo_width())
         height = self.height
         self.delete("all")
         fill = HOVER if self.hover else CARD
-        round_box(self, 1, 1, width-2, height-2, 14, fill, ACCENT if self.focused else LINE)
         if self.kind == "page":
-            round_box(self, 13, 9, 59, height-9, 12, TINT if self.active else SIDEBAR)
+            border = ACCENT if self.active or self.focused else LINE
+            round_box(self, 1, 1, width-2, height-2, 15, fill, border)
+            preview_width = max(20, width-16)
+            preview_height = 106
+            self.create_image(8, 8, anchor="nw",
+                              image=self.preview_background(preview_width, preview_height))
             if self.photo:
-                self.create_image(36, height/2, image=self.photo)
-            self.create_text(72, height/2-7, anchor="w", text=self.title, fill=FG, font=(FONT, 11, "bold"))
-            self.create_text(72, height/2+12, anchor="w", text=self.description, fill=MUTED, font=(FONT, 9))
-            self.create_oval(width-36, height/2-10, width-16, height/2+10,
-                             outline=ACCENT if self.active else LINE,
-                             fill=TINT if self.active else fill, width=2)
+                self.create_image(width/2, 61, image=self.photo)
+            self.create_text(13, 130, anchor="w", text=self.title, fill=FG, font=(FONT, 11, "bold"))
+            self.create_text(13, 151, anchor="w", text=self.description, fill=MUTED, font=(FONT, 9))
+            self.create_oval(width-32, 16, width-16, 32,
+                             outline=ACCENT if self.active else "#81858e",
+                             fill=TINT if self.active else "#303238", width=1)
             if self.active:
-                self.create_oval(width-30, height/2-4, width-22, height/2+4, fill=ACCENT, outline="")
+                self.create_oval(width-28, 20, width-20, 28, fill=ACCENT, outline="")
             return
+        round_box(self, 1, 1, width-2, height-2, 14, fill, ACCENT if self.focused else LINE)
         round_box(self, 13, 14, 55, height-14, 11, TINT)
         if self.kind == "api":
             self.create_oval(25, height/2-5, 35, height/2+5, outline=ACCENT, width=2)
@@ -277,10 +305,14 @@ def open_settings(parent, on_change):
         viewport.yview_moveto(0)
         for name, button in buttons.items():
             button.configure(bg=TINT if name == tab else SIDEBAR, fg=FG if name == tab else MUTED)
-        tk.Label(body, text=tab, bg=BG, fg=FG, font=(FONT, 15, "bold")).pack(anchor="w")
-        tk.Label(body, text=("Personalize your desktop companion." if tab == "General"
-                             else "Choose the companion shown on your desktop."),
-                 bg=BG, fg=MUTED, font=(FONT, 9)).pack(anchor="w", pady=(2, 12))
+        intro = tk.Frame(body, bg=BG)
+        intro.pack(fill="x")
+        content = tk.Frame(body, bg=BG)
+        content.pack(fill="x", pady=(12, 0))
+        tk.Label(intro, text=tab, bg=BG, fg=FG, font=(FONT, 15, "bold")).pack(anchor="w")
+        tk.Label(intro, text=("Personalize your desktop companion." if tab == "General"
+                              else "Choose the companion shown on your desktop."),
+                 bg=BG, fg=MUTED, font=(FONT, 9)).pack(anchor="w", pady=(2, 0))
         if tab == "General":
             values = preferences()
             for key, title, description in (
@@ -293,7 +325,7 @@ def open_settings(parent, on_change):
                     save_preferences(**{k: value})
                     card.set_active(value)
                     saved()
-                card = SettingCard(body, title, description, key, values[key], change)
+                card = SettingCard(content, title, description, key, values[key], change)
                 controls[key] = card
                 card.pack(fill="x", pady=(0, 8))
             try:
@@ -303,10 +335,12 @@ def open_settings(parent, on_change):
                 configured = api_state["configured"]
             except RuntimeError:
                 api_description, configured = "Manage the key used for Gemini Live.", False
-            card = SettingCard(body, "Gemini API", api_description, "api", configured, edit_api)
+            card = SettingCard(content, "Gemini API", api_description, "api", configured, edit_api)
             card.pack(fill="x", pady=(0, 8))
         else:
             pets = available_pets()
+            content.grid_columnconfigure(0, weight=1, uniform="pet-pages")
+            content.grid_columnconfigure(1, weight=1, uniform="pet-pages")
             for page in pages():
                 name = page["id"]
                 photo = None
@@ -316,7 +350,7 @@ def open_settings(parent, on_change):
                     box = image.getchannel("A").getbbox()
                     if box:
                         image = image.crop(box)
-                    image.thumbnail((38, 38), Image.Resampling.LANCZOS)
+                    image.thumbnail((98, 98), Image.Resampling.LANCZOS)
                     photo = ImageTk.PhotoImage(image, master=window)
                     images.append(photo)
                 except (OSError, ValueError, TypeError):
@@ -328,11 +362,14 @@ def open_settings(parent, on_change):
                         item.set_active(item is card_by_name[n])
                     saved()
 
-                card = SettingCard(body, page["label"], "Desktop companion", "page",
+                card = SettingCard(content, page["label"],
+                                   "Active companion" if name == selected_pet() else "Desktop companion", "page",
                                    name == selected_pet(), choose, photo)
                 cards.append(card)
                 card_by_name[name] = card
-                card.pack(fill="x", pady=(0, 8))
+                index = len(cards)-1
+                card.grid(row=index//2, column=index%2, sticky="ew",
+                          padx=(0, 8) if index%2 == 0 else (0, 0), pady=(0, 8))
 
     controls, card_by_name = {}, {}
     for name in ("General", "Pages"):
