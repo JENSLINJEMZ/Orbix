@@ -31,6 +31,12 @@ def icon(canvas, name, x, y, color):
         box(1, 2, 15, 12)
         line(8, 12, 8, 15)
         line(4, 15, 12, 15)
+    elif name == "aura":
+        canvas.create_oval(x+1, y+1, x+15, y+15, outline=color, width=1)
+        canvas.create_oval(x+5, y+5, x+11, y+11, outline=color, width=1)
+    elif name == "background":
+        box(1, 2, 15, 14)
+        line(3, 11, 7, 7, 10, 10, 13, 7)
     elif name == "captions":
         box(1, 3, 15, 13)
         line(4, 8, 7, 8)

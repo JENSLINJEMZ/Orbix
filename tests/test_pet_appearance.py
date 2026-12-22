@@ -25,6 +25,22 @@ def test_aura_preserves_sprite_and_transparency():
     assert appearance.with_aura(sprite, None) is sprite
 
 
+def test_background_and_aura_are_independent(tmp_path, monkeypatch):
+    monkeypatch.setattr(appearance, "data_directory", lambda: tmp_path)
+    assert appearance.read_background() is None
+    appearance.save_aura("#539cff")
+    appearance.save_background("#252529")
+    assert appearance.read_aura() == "#539cff"
+    assert appearance.read_background() == "#252529"
+    appearance.save_aura(None)
+    assert appearance.read_background() == "#252529"
+    appearance.save_background(None)
+    assert appearance.read_aura() is None
+    assert appearance.read_background() is None
+    with pytest.raises(ValueError):
+        appearance.save_background("transparent")
+
+
 def test_shiro_idle_keeps_face_still():
     frames, _ = load_frames("pets/shiro/processed/main.webp")
     quiet, _ = appearance.quiet_frames(frames, True)

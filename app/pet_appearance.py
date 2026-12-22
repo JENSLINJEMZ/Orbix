@@ -9,6 +9,7 @@ from .pet_assets import data_directory
 
 PRESETS = {"Pink": "#f368c8", "Blue": "#539cff", "Black": "#000000", "Off": None}
 DEFAULT = PRESETS["Pink"]
+BACKGROUND_PRESETS = {"Charcoal": "#252529", "Blue": "#244d78", "Pink": "#6e355b", "Black": "#000000", "Off": None}
 
 
 def valid_color(color):
@@ -19,22 +20,45 @@ def appearance_path():
     return data_directory() / "appearance.json"
 
 
-def read_aura():
+def read_settings():
     try:
-        color = json.loads(appearance_path().read_text(encoding="utf-8"))["aura"]
-        return color if valid_color(color) else DEFAULT
-    except (OSError, ValueError, KeyError, TypeError):
-        return DEFAULT
+        settings = json.loads(appearance_path().read_text(encoding="utf-8"))
+        return settings if isinstance(settings, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
-def save_aura(color):
+def read_color(name, default):
+    color = read_settings().get(name, default)
+    return color if valid_color(color) else default
+
+
+def read_aura():
+    return read_color("aura", DEFAULT)
+
+
+def read_background():
+    return read_color("background", None)
+
+
+def save_color(name, color):
     if not valid_color(color):
-        raise ValueError("Invalid aura color")
+        raise ValueError("Invalid color")
     path = appearance_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"aura": color}), encoding="utf-8")
+    settings = read_settings()
+    settings[name] = color
+    temporary.write_text(json.dumps(settings), encoding="utf-8")
     temporary.replace(path)
+
+
+def save_aura(color):
+    save_color("aura", color)
+
+
+def save_background(color):
+    save_color("background", color)
 
 
 def with_aura(sprite, color):

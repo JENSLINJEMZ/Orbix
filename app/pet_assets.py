@@ -85,7 +85,7 @@ def load_frames(path):
 
 class PetArtwork:
     def __init__(self, master):
-        from .pet_appearance import read_aura
+        from .pet_appearance import read_aura, read_background
         self.master = master
         self.folder = available_pets().get(selected_pet())
         self.cache = {}
@@ -93,18 +93,24 @@ class PetArtwork:
         self.state = None
         self.started = 0
         self.aura = read_aura()
+        self.background = read_background()
         self.next_aura_check = 0
 
-    def frame(self, state, elapsed_ms):
-        from .pet_appearance import read_aura, quiet_frames, with_aura
-        if not self.folder:
-            return None
+    def refresh_appearance(self, elapsed_ms):
+        from .pet_appearance import read_aura, read_background
         if elapsed_ms >= self.next_aura_check:
             color = read_aura()
             if color != self.aura:
                 self.aura = color
                 self.cache.clear()
+            self.background = read_background()
             self.next_aura_check = elapsed_ms + 1000
+
+    def frame(self, state, elapsed_ms):
+        from .pet_appearance import quiet_frames, with_aura
+        self.refresh_appearance(elapsed_ms)
+        if not self.folder:
+            return None
         if state != self.state:
             self.state, self.started = state, elapsed_ms
         path = artwork(self.folder, STATE_ART.get(state, "main")) or artwork(self.folder, "main")
