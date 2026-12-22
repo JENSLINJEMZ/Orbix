@@ -75,6 +75,7 @@ def make_tray(actions):
         pystray.MenuItem("Show desktop pet", action("show_pet"), default=True),
         pystray.MenuItem("Hide desktop pet", action("hide_pet")),
         *([pystray.MenuItem("Pets", pystray.Menu(*pet_items))] if pet_items else []),
+        pystray.MenuItem("Settings", action("dashboard_settings")),
         pystray.MenuItem("Open dashboard", action("dashboard")),
         pystray.MenuItem("Gemini settings", action("settings")),
         pystray.Menu.SEPARATOR,

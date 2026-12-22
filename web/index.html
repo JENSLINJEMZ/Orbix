@@ -21,7 +21,7 @@
   </svg>
   <header class="topbar">
     <div class="brand"><span class="brand-mark"><svg class="icon"><use href="#spark"/></svg></span><span>ORBits</span></div>
-    <div class="connection"><button id="pet-toggle" class="secondary" type="button">Desktop pet</button><span class="indicator"></span><span id="status" role="status">Disconnected</span></div>
+    <div class="connection"><button id="open-settings" class="secondary" type="button">Settings</button><button id="pet-toggle" class="secondary" type="button">Desktop pet</button><span class="indicator"></span><span id="status" role="status">Disconnected</span></div>
   </header>
   <main>
     <div class="page-heading">
@@ -79,6 +79,24 @@
     <button id="close-image" class="secondary" type="button">Close preview</button>
     <img id="large-image" alt="Generated image">
   </dialog>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-heading"><div><p class="eyebrow">ORBits</p><h2 id="settings-title">Settings</h2></div><button id="close-settings" class="secondary" type="button">Close</button></div>
+    <nav class="settings-tabs" aria-label="Settings sections">
+      <button type="button" data-settings-tab="general" aria-selected="true">General</button>
+      <button type="button" data-settings-tab="pages" aria-selected="false">Pages</button>
+    </nav>
+    <section id="settings-general">
+      <h3>Desktop companion</h3>
+      <label class="settings-option"><span>Live captions<small>Show replies near the pet.</small></span><input id="setting-captions" type="checkbox"></label>
+      <label class="settings-option"><span>Headphone mode<small>Reduce microphone feedback during playback.</small></span><input id="setting-headphones" type="checkbox"></label>
+    </section>
+    <section id="settings-pages" hidden>
+      <h3>Pages</h3><p class="settings-help">Choose the companion displayed on your desktop.</p>
+      <div id="page-list"></div>
+    </section>
+    <p id="settings-status" role="status"></p>
+  </dialog>
   <script type="module" src="/client.js"></script>
+  <script type="module" src="/settings.js"></script>
 </body>
 </html>

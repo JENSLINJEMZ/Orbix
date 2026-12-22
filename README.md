@@ -35,14 +35,17 @@ The output is `dist\ORBits.exe`. The build uses PyInstaller and bundles the Pyth
 
 ## Custom pets
 
-ORBits loads pets from folders under `pets/`. Shiro is the default. Choose a
-pet from the tray icon's **Pets** menu. The pet selection is saved locally.
+ORBits loads pets from folders under `pets/`. Shiro is the default. Open
+**Settings → Pages** from the desktop pet's right-click menu or dropdown,
+or from the dashboard. Codex and Shiro are included. The selection is saved
+locally and changes the artwork in the running desktop pet process.
+**General** controls live captions and headphone mode.
 
 For a new pet, create `pets/your-pet/main.gif` or `main.png` with a
 transparent background. Optional artwork can be named `jump`, `brows`,
 `confise`, `surprise`, `happy`, `love`, or `sleep` using GIF, PNG,
-or WebP. Missing poses use the main artwork. Restart ORBits after adding a
-folder. Packaged users can put `pets/` beside the executable or under
+or WebP. Missing poses use the main artwork. Reopen Settings to see new folders.
+Packaged users can put `pets/` beside the executable or under
 `%LOCALAPPDATA%\ORBits\pets`.
 
 For artwork with a uniform dark background, the optional preparation tool
@@ -55,7 +58,7 @@ removes the background and aligns the frames. Review the generated
 ```
 
 Shiro stands quietly with a subtle tail movement when idle or listening.
-Hovering produces a single gentle bounce. The talking animation runs while
+Hovering plays the jump artwork once when available. The talking animation runs while
 voice playback is active. The brows pose is used for research.
 Changes apply to the running pet and are saved locally.
 Original artwork stays in the pet folder.

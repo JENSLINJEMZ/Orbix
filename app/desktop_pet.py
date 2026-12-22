@@ -11,6 +11,8 @@ from .pet_art import pet_frame
 from .pet_assets import PetArtwork, desktop_sprite
 from .pet_client import PetClient
 from .pet_menu import PetMenu, WIDTH
+from .pet_preferences import preferences, save_preferences
+from .pet_settings_window import open_settings
 
 KEY = "#ff00ff"
 BG = "#202438"
@@ -64,9 +66,13 @@ class DesktopPet:
                        for state in ("idle", "listening", "speaking", "research", "looking", "jump")}
         self.artwork = PetArtwork(self.root)
         self.client = PetClient()
+        prefs = preferences()
         self.voice = False
         self.working = False
-        self.headphones = tk.BooleanVar(value=False)
+        self.headphones = tk.BooleanVar(value=prefs["headphones"])
+        self.client.headphones = prefs["headphones"]
+        self.settings_window = None
+        self.next_preferences_check = 0
         self.popup = None
         self.compose = None
         self.compose_entry = None
@@ -82,7 +88,7 @@ class DesktopPet:
         self.caption_role = None
         self.caption_until = 0
         self.caption_font = tkfont.Font(root=self.root, family="Segoe UI", size=11)
-        self.show_captions = tk.BooleanVar(value=True)
+        self.show_captions = tk.BooleanVar(value=prefs["captions"])
         self.log = None
         self.entry = None
         self.drag_start = None
@@ -166,6 +172,13 @@ class DesktopPet:
 
     def tick(self):
         self.frame += 1
+        now_ms = int(time.monotonic() * 1000)
+        if self.artwork.refresh_selection(now_ms):
+            self.jump_started = None
+            self.last_draw = None
+        if now_ms >= self.next_preferences_check:
+            self.sync_preferences()
+            self.next_preferences_check = now_ms + 1000
         self.track_pointer()
         if self.voice or self.working or self.compose or self.popup or self.drag_start:
             self.jump_started = None
@@ -678,13 +691,34 @@ class DesktopPet:
         if not self.voice and not self.client.screen.is_set():
             self.client.close()
 
+    def sync_preferences(self):
+        values = preferences()
+        if self.show_captions.get() != values["captions"]:
+            self.show_captions.set(values["captions"])
+            self.update_caption()
+        self.headphones.set(values["headphones"])
+        self.client.headphones = values["headphones"]
+
+    def settings_changed(self):
+        self.sync_preferences()
+        if self.artwork.refresh_selection(int(time.monotonic() * 1000), force=True):
+            self.jump_started = None
+            self.last_draw = None
+
+    def show_settings(self):
+        if self.settings_window and self.settings_window.winfo_exists():
+            self.settings_window.lift()
+            self.settings_window.focus_force()
+            return
+        self.settings_window = open_settings(self.root, self.settings_changed)
+
     def menu_items(self):
         def captions():
-            self.show_captions.set(not self.show_captions.get())
-            self.update_caption()
+            save_preferences(captions=not self.show_captions.get())
+            self.sync_preferences()
         def headphones():
-            self.headphones.set(not self.headphones.get())
-            self.client.headphones = self.headphones.get()
+            save_preferences(headphones=not self.headphones.get())
+            self.sync_preferences()
         return [
             ("text", "Text chat", self.show_compose, None),
             ("text", "Chat history", self.show_popup, None),
@@ -695,6 +729,7 @@ class DesktopPet:
             ("captions", "Live captions", captions, self.show_captions.get()),
             ("headphones", "Headphone mode", headphones, self.headphones.get()),
             None,
+            ("settings", "Settings", self.show_settings, None),
             None,
             ("close", "Close pet", self.close, None),
         ]

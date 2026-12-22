@@ -147,19 +147,25 @@ def main():
         ttk.Button(frame, text="Save and restart", command=save).pack(fill="x")
 
     root.restart_requested = False
+    from app.pet_assets import selected_pet
+    last_pet = selected_pet()
+    next_pet_check = 0
     def process_actions():
+        nonlocal last_pet, next_pet_check
         try:
+            if time.monotonic() >= next_pet_check:
+                current = selected_pet()
+                if current != last_pet:
+                    from app.tray import tray_image
+                    tray.icon = tray_image()
+                    last_pet = current
+                next_pet_check = time.monotonic() + 1
             while True:
                 action = actions.get_nowait()
                 if isinstance(action, tuple) and action[0] == "select_pet":
                     from app.pet_assets import select_pet
-                    from app.pet_control import pet_status
                     from app.tray import tray_image
-                    was_running = pet_status()["running"]
                     select_pet(action[1])
-                    if was_running:
-                        stop_pet()
-                        start_pet()
                     tray.icon = tray_image()
                 elif action == "show_pet":
                     start_pet()
@@ -167,6 +173,8 @@ def main():
                     stop_pet()
                 elif action == "dashboard":
                     webbrowser.open(url)
+                elif action == "dashboard_settings":
+                    webbrowser.open(url + "/?settings=1")
                 elif action == "settings":
                     settings()
                 elif action == "quit":

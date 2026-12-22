@@ -39,6 +39,9 @@ def icon(canvas, name, x, y, color):
         canvas.create_arc(x+1, y+1, x+15, y+15, start=0, extent=180, style="arc", outline=color, width=2)
         line(2, 8, 2, 13, 5, 13, 5, 8)
         line(14, 8, 14, 13, 11, 13, 11, 8)
+    elif name == "settings":
+        canvas.create_oval(x+2, y+2, x+14, y+14, outline=color, width=2)
+        canvas.create_oval(x+6, y+6, x+10, y+10, outline=color, width=1)
     elif name == "close":
         line(3, 3, 13, 13)
         line(13, 3, 3, 13)

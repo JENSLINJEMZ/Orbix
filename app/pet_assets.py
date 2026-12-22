@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 
 from PIL import Image, ImageTk
 
@@ -15,6 +16,18 @@ STATE_ART = {
 
 def data_directory():
     return Path(os.environ.get("LOCALAPPDATA", Path.home() / ".config")) / "ORBits"
+
+
+def write_setting_file(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as temporary:
+        temporary.write(json.dumps(value))
+        name = temporary.name
+    try:
+        os.replace(name, path)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
 
 
 def pet_roots():
@@ -53,9 +66,7 @@ def selected_pet():
 def select_pet(name):
     if name not in available_pets():
         raise ValueError("Unknown pet")
-    directory = data_directory()
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / "pet.json").write_text(json.dumps({"name": name}), encoding="utf-8")
+    write_setting_file(data_directory() / "pet.json", {"name": name})
 
 
 def desktop_sprite(image):
@@ -102,12 +113,36 @@ class PetArtwork:
         self.sources = {}
         self.state = None
         self.started = 0
+        self.next_selection_check = 0
+
+    def refresh_selection(self, elapsed_ms, force=False):
+        """Switch artwork in the existing desktop companion process."""
+        if not force and elapsed_ms < self.next_selection_check:
+            return False
+        self.next_selection_check = elapsed_ms + 1000
+        folder = available_pets().get(selected_pet())
+        if folder == self.folder:
+            return False
+        self.folder = folder
+        self.cache.clear()
+        self.sources.clear()
+        self.state = None
+        return True
+
+    def state_path(self, state):
+        if not self.folder:
+            return None
+        if state in ("speaking", "listening"):
+            specific = artwork(self.folder, state)
+            if specific:
+                return specific
+        return artwork(self.folder, STATE_ART.get(state, "main"))
 
     def duration(self, state):
         """Return the source animation duration, or zero if unavailable."""
         if not self.folder:
             return 0
-        path = artwork(self.folder, STATE_ART.get(state, "main"))
+        path = self.state_path(state)
         if not path:
             return 0
         try:
@@ -123,7 +158,7 @@ class PetArtwork:
             return None
         if state != self.state:
             self.state, self.started = state, elapsed_ms
-        path = artwork(self.folder, STATE_ART.get(state, "main"))
+        path = self.state_path(state)
         if not path and state != "jump":
             path = artwork(self.folder, "main")
         if not path:

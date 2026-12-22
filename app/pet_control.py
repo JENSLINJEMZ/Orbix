@@ -1,16 +1,67 @@
 import os
+from io import BytesIO
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import Response
+from PIL import Image
+from pydantic import BaseModel
+
+from .pet_assets import artwork, available_pets, select_pet
+from .pet_preferences import save_preferences, settings_state
 
 router = APIRouter(prefix="/api/pet")
 _pet = None
 _activity = "idle"
 _activity_at = 0.0
 PROJECT = Path(__file__).resolve().parent.parent
+
+
+class PetSettingsUpdate(BaseModel):
+    selected: str | None = None
+    captions: bool | None = None
+    headphones: bool | None = None
+
+
+@router.get("/settings")
+def get_pet_settings():
+    return settings_state()
+
+
+@router.get("/preview/{name}")
+def pet_preview(name: str):
+    folder = available_pets().get(name)
+    path = artwork(folder, "main") if folder else None
+    if not path:
+        raise HTTPException(404, "Pet not found.")
+    try:
+        with Image.open(path) as source:
+            image = source.convert("RGBA")
+        box = image.getchannel("A").getbbox()
+        if box:
+            image = image.crop(box)
+        image.thumbnail((96, 96), Image.Resampling.LANCZOS)
+        output = BytesIO()
+        image.save(output, format="PNG")
+        return Response(output.getvalue(), media_type="image/png")
+    except (OSError, ValueError) as exc:
+        raise HTTPException(404, "Pet preview unavailable.") from exc
+
+
+@router.post("/settings")
+def update_pet_settings(update: PetSettingsUpdate):
+    values = update.model_dump(exclude_none=True)
+    try:
+        if "selected" in values:
+            select_pet(values.pop("selected"))
+        if values:
+            save_preferences(**values)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return settings_state()
 
 
 @router.get("/activity")
