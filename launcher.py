@@ -151,7 +151,17 @@ def main():
         try:
             while True:
                 action = actions.get_nowait()
-                if action == "show_pet":
+                if isinstance(action, tuple) and action[0] == "select_pet":
+                    from app.pet_assets import select_pet
+                    from app.pet_control import pet_status
+                    from app.tray import tray_image
+                    was_running = pet_status()["running"]
+                    select_pet(action[1])
+                    if was_running:
+                        stop_pet()
+                        start_pet()
+                    tray.icon = tray_image()
+                elif action == "show_pet":
                     start_pet()
                 elif action == "hide_pet":
                     stop_pet()

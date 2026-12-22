@@ -8,6 +8,7 @@ from tkinter import filedialog, font as tkfont
 from PIL import Image, ImageTk
 
 from .pet_art import pet_frame
+from .pet_assets import PetArtwork
 from .pet_client import PetClient
 from .pet_menu import PetMenu, WIDTH
 
@@ -61,6 +62,10 @@ class DesktopPet:
         self.canvas.pack()
         self.frames = {state: [ImageTk.PhotoImage(pet_frame(i, state), master=self.root) for i in range(4)]
                        for state in ("idle", "listening", "speaking", "research", "looking", "jump")}
+        self.artwork = PetArtwork(self.root)
+        self.reaction_until = 0
+        self.reaction = None
+        self.last_interaction = time.monotonic()
         self.client = PetClient()
         self.voice = False
         self.working = False
@@ -115,7 +120,13 @@ class DesktopPet:
             return "research"
         if self.voice and self.client.playback.active:
             return "speaking"
-        return "looking" if self.compose or self.looking else "listening" if self.voice else "idle"
+        if self.compose or self.looking:
+            return "looking"
+        if self.reaction and time.monotonic() < self.reaction_until:
+            return self.reaction
+        if not self.voice and not self.client.screen.is_set() and time.monotonic() - self.last_interaction > 300:
+            return "sleep"
+        return "listening" if self.voice else "idle"
 
     def draw(self, activity):
         c = self.canvas
@@ -133,7 +144,9 @@ class DesktopPet:
             c.create_oval(55+jump/5, 108, 91-jump/5, 112, fill="#354678", outline="")
             sprite_state = "jump"
             phase = int((16-jump) / 4) % 4
-        c.create_image(73, 57+bob-jump, image=self.frames[sprite_state][phase])
+        custom = self.artwork.frame(sprite_state, int(time.monotonic() * 1000))
+        fallback = self.frames.get(sprite_state, self.frames["idle"])[phase]
+        c.create_image(73, 57+bob-jump, image=custom or fallback)
         rounded_surface(c, 13, 113, 133, 153, 20, "#191a1c", "#252629", "toolbar")
         # Text button, drawn with lines for consistent rendering on Windows.
         c.create_line(35, 138, 32, 138, 32, 126, 43, 126, fill=FG, width=2)
@@ -160,7 +173,8 @@ class DesktopPet:
                       self.jump_offset(), self.frame % 300 in (295, 296, 297), activity, self.client.screen.is_set(),
                       self.client.playback.mouth_phase if activity == "speaking"
                       else (self.frame // 5) % 4 if activity == "research" else 0,
-                      (self.frame // 2) % 5 if activity == "listening" else 0)
+                      (self.frame // 2) % 5 if activity == "listening" else 0,
+                      int(time.monotonic() * 10) if self.artwork.folder else 0)
         if appearance != self.last_draw:
             self.draw(activity)
             self.last_draw = appearance
@@ -189,6 +203,7 @@ class DesktopPet:
                 self.refresh_caption_reply()
             elif kind == "turn_complete":
                 self.last_kind = None
+                self.reaction, self.reaction_until = "happy", time.monotonic() + 1.5
                 if not self.voice:
                     self.caption_until = time.monotonic() + 10
             elif kind == "tool_pending":
@@ -261,12 +276,14 @@ class DesktopPet:
         else:
             if (not self.pointer_inside and pointer != self.last_pointer and self.hover_armed
                     and not self.menu and not self.compose and not self.popup and not self.drag_start):
+                self.last_interaction = now
                 self.hover_armed = False
                 self.jump_started = now
             self.outside_since = None
         self.pointer_inside, self.last_pointer = inside, pointer
 
     def press(self, event):
+        self.last_interaction = time.monotonic()
         self.drag_start = (event.x_root, event.y_root, self.root.winfo_x(), self.root.winfo_y(), event.y)
         self.moved = False
 
@@ -305,8 +322,10 @@ class DesktopPet:
         self.set_voice(not self.voice)
 
     def set_voice(self, enabled):
+        self.last_interaction = time.monotonic()
         self.voice = enabled
         if enabled:
+            self.reaction, self.reaction_until = "love", time.monotonic() + 1
             self.caption_role = None
             self.caption_text = "Listening…"
         self.client.set_voice(self.voice)

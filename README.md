@@ -33,6 +33,31 @@ Edit `.env` locally or use the launcher's settings. Set `DEMO_MODE=false` and pr
 
 The output is `dist\ORBits.exe`. The build uses PyInstaller and bundles the Python runtime and dashboard files. Build on Windows to produce a Windows executable. The GitHub Actions **Build Windows** workflow also produces a downloadable artifact.
 
+## Custom pets
+
+ORBits loads pets from folders under `pets/`. Shiro is the default. Choose a
+pet from the tray icon's **Pets** menu. The pet selection is saved locally.
+
+For a new pet, create `pets/your-pet/main.gif` or `main.png` with a
+transparent background. Optional artwork can be named `jump`, `brows`,
+`confise`, `surprise`, `happy`, `love`, or `sleep` using GIF, PNG,
+or WebP. Missing poses use the main artwork. Restart ORBits after adding a
+folder. Packaged users can put `pets/` beside the executable or under
+`%LOCALAPPDATA%\ORBits\pets`.
+
+For artwork with a uniform dark background, the optional preparation tool
+removes the background and aligns the frames. Review the generated
+`processed/` artwork before distributing it.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-assets.txt
+.\.venv\Scripts\python.exe tools\prepare_pets.py your-pet
+```
+
+The included Shiro animations use the main animation at startup, brows for
+research, jump for hover, surprise for listening, and happy after a turn.
+Original artwork stays in the pet folder.
+
 ## Project structure
 
 ```text
