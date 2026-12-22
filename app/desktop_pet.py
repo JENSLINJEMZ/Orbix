@@ -48,7 +48,7 @@ def rounded_surface(canvas, x, y, right, bottom, radius, fill, border, tag):
 class DesktopPet:
     def __init__(self):
         self.root = tk.Tk()
-        self.root.title("Screen Assistant Pet")
+        self.root.title("ORBits Pet")
         self.root.overrideredirect(True)
         self.root.attributes("-topmost", True)
         try:

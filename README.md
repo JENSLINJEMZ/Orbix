@@ -1,16 +1,16 @@
-# Screen Assistant
+# ORBits
 
 A local screen-sharing and voice assistant powered by Gemini Live. Includes a floating desktop companion, a browser dashboard, text chat, screen capture, and assistant tools.
 
 ## Windows quick start
 
-1. Download **ScreenAssistant.exe** from the repository's Releases page.
+1. Download **ORBits.exe** from the repository's Releases page or the `releases` folder.
 2. Double-click it. The server starts in the background with a notification-area icon.
-3. Open Windows **Show hidden icons** if needed. Right-click the Screen Assistant icon and choose **Gemini settings** to enter your API key and Live model. Save to restart.
+3. Open Windows **Show hidden icons** if needed. Right-click the ORBits icon and choose **Gemini settings** to enter your API key and Live model. Save to restart.
 4. Choose **Show desktop pet** or **Open dashboard** from the tray menu. Screen sharing starts only when you choose a monitor.
 5. Choose **Quit** from the tray menu to exit.
 
-The executable runs without a separate Python installation. The first launch uses demo mode until Gemini settings are configured. Your key stays in the local configuration file under `%LOCALAPPDATA%\ScreenAssistant\.env`, or in an existing `.env` beside the executable. Keep this file private. Screen frames and microphone audio are sent to Google while enabled. API usage may incur charges.
+The executable runs without a separate Python installation. The first launch uses demo mode until Gemini settings are configured. Your key stays in the local configuration file under `%LOCALAPPDATA%\ORBits\.env`, or in an existing `.env` beside the executable. Existing ScreenAssistant configuration is also recognized. Keep this file private. Screen frames and microphone audio are sent to Google while enabled. API usage may incur charges.
 
 ## Source and development
 
@@ -31,13 +31,13 @@ Edit `.env` locally or use the launcher's settings. Set `DEMO_MODE=false` and pr
 .\build.ps1
 ```
 
-The output is `dist\ScreenAssistant.exe`. The build uses PyInstaller and bundles the Python runtime and dashboard files. Build on Windows to produce a Windows executable. The GitHub Actions **Build Windows** workflow also produces a downloadable artifact. Attach the executable to a GitHub Release for distribution.
+The output is `dist\ORBits.exe`. The build uses PyInstaller and bundles the Python runtime and dashboard files. Build on Windows to produce a Windows executable. The GitHub Actions **Build Windows** workflow also produces a downloadable artifact.
 
 ## Project structure
 
 ```text
 launcher.py              Background launcher and settings
-ScreenAssistant.spec     PyInstaller configuration
+ORBits.spec              PyInstaller configuration
 build.ps1                Windows build script
 app/                     FastAPI relay, pet, audio, and tools
 assets/                  Windows application icon
@@ -51,10 +51,10 @@ tests/                   Automated tests
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 # After building, test the packaged server and pet
-.\dist\ScreenAssistant.exe --smoke-test
+.\dist\ORBits.exe --smoke-test
 ```
 
-The smoke test writes its result to `%LOCALAPPDATA%\ScreenAssistant\assistant.log`.
+The smoke test writes its result to `%LOCALAPPDATA%\ORBits\assistant.log`.
 
 ## Privacy and tools
 

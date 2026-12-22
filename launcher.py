@@ -1,4 +1,4 @@
-"""Double-click launcher for Screen Assistant."""
+"""Double-click launcher for ORBits."""
 import logging
 import os
 from pathlib import Path
@@ -23,7 +23,10 @@ def settings_path():
         local = Path(__file__).resolve().parent / ".env"
         if local.is_file():
             return local
-    return Path(os.environ.get("LOCALAPPDATA", Path.home() / ".config")) / "ScreenAssistant" / ".env"
+    data_dir = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".config"))
+    current = data_dir / "ORBits" / ".env"
+    legacy = data_dir / "ScreenAssistant" / ".env"
+    return legacy if legacy.is_file() and not current.is_file() else current
 
 
 def available_port():
@@ -52,7 +55,7 @@ def wait_ready(port, thread):
 
 def main():
     config_path = settings_path()
-    log_dir = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".config")) / "ScreenAssistant"
+    log_dir = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".config")) / "ORBits"
     log_dir.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(filename=log_dir / "assistant.log", level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -187,5 +190,5 @@ if __name__ == "__main__":
         logging.exception("Launcher failed")
         if "--smoke-test" not in sys.argv:
             from tkinter import messagebox
-            messagebox.showerror("Screen Assistant", "Could not start. Check ScreenAssistant/assistant.log in your local app data folder.")
+            messagebox.showerror("ORBits", "Could not start. Check ORBits/assistant.log in your local app data folder.")
         raise

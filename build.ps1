@@ -6,6 +6,6 @@ if (-not (Test-Path ".venv\Scripts\python.exe")) {
 }
 & ".\.venv\Scripts\python.exe" -m pip install -r requirements-build.txt
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& ".\.venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --workpath work\pyinstaller ScreenAssistant.spec
+& ".\.venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --workpath work\pyinstaller ORBits.spec
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Write-Host "Built dist\ScreenAssistant.exe"
+Write-Host "Built dist\ORBits.exe"

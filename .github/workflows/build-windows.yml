@@ -20,5 +20,5 @@ jobs:
         run: ./.venv/Scripts/python.exe -m pytest -q
       - uses: actions/upload-artifact@v4
         with:
-          name: ScreenAssistant-Windows
-          path: dist/ScreenAssistant.exe
+          name: ORBits-Windows
+          path: dist/ORBits.exe

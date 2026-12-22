@@ -22,7 +22,7 @@ def acquire_instance():
     kernel.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
     kernel.CreateMutexW.restype = wintypes.HANDLE
     kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
-    handle = kernel.CreateMutexW(None, False, "Local\\ScreenAssistant.Tray")
+    handle = kernel.CreateMutexW(None, False, "Local\\ORBits.Tray")
     if not handle:
         raise OSError("Could not create the application mutex.")
     if ctypes.get_last_error() == 183:
@@ -53,4 +53,4 @@ def make_tray(actions):
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit", action("quit")),
     )
-    return pystray.Icon("ScreenAssistant", tray_image(), "Screen Assistant", menu)
+    return pystray.Icon("ORBits", tray_image(), "ORBits", menu)
