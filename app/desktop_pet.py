@@ -1,6 +1,7 @@
 """Always-on-top native desktop companion."""
 import queue
 import math
+import os
 import time
 import tkinter as tk
 from tkinter import filedialog, font as tkfont
@@ -119,6 +120,39 @@ class DesktopPet:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.after(250, self.initialize_hover)
         self.tick()
+
+    def virtual_screen_bounds(self):
+        """Return the bounding rectangle for all attached displays."""
+        if os.name == "nt":
+            try:
+                import ctypes
+                user32 = ctypes.windll.user32
+                left = user32.GetSystemMetrics(76)   # SM_XVIRTUALSCREEN
+                top = user32.GetSystemMetrics(77)    # SM_YVIRTUALSCREEN
+                width = user32.GetSystemMetrics(78)  # SM_CXVIRTUALSCREEN
+                height = user32.GetSystemMetrics(79) # SM_CYVIRTUALSCREEN
+                if width > 0 and height > 0:
+                    return left, top, left + width, top + height
+            except (AttributeError, OSError):
+                pass
+        return 0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+
+    def move_to_screen_position(self, x, y):
+        """Move the native pet window to absolute virtual-desktop coordinates."""
+        if os.name == "nt":
+            try:
+                import ctypes
+                # Keep the current size, z-order, and activation state. Tk geometry
+                # treats negative offsets as offsets from an edge, so use Win32 for
+                # absolute positions on monitors left of or above the primary one.
+                flags = 0x0001 | 0x0004 | 0x0010  # NOSIZE | NOZORDER | NOACTIVATE
+                if ctypes.windll.user32.SetWindowPos(
+                    self.root.winfo_id(), None, int(x), int(y), 0, 0, flags
+                ):
+                    return
+            except (AttributeError, OSError):
+                pass
+        self.root.geometry(f"+{int(x)}+{int(y)}")
 
     def activity(self):
         if self.working:
@@ -314,9 +348,10 @@ class DesktopPet:
         if abs(event.x_root-sx) + abs(event.y_root-sy) > 5:
             self.moved = True
             self.restore_position = None
-            x = max(0, min(self.root.winfo_screenwidth()-146, wx+event.x_root-sx))
-            y = max(0, min(self.root.winfo_screenheight()-HEIGHT, wy+event.y_root-sy))
-            self.root.geometry(f"+{x}+{y}")
+            left, top, right, bottom = self.virtual_screen_bounds()
+            x = max(left, min(right-146, wx+event.x_root-sx))
+            y = max(top, min(bottom-HEIGHT, wy+event.y_root-sy))
+            self.move_to_screen_position(x, y)
             if self.popup:
                 self.position_popup()
             self.position_compose()
