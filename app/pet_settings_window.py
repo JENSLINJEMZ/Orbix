@@ -1,5 +1,6 @@
 """Borderless, shared native settings window for the ORBits companion."""
 import json
+import logging
 import os
 import tkinter as tk
 import urllib.error
@@ -421,12 +422,14 @@ def open_settings(parent, on_change):
                     content.grid_columnconfigure(
                         column, weight=1 if column < columns else 0,
                         uniform="pet-pages" if column < columns else "",
-                        minsize=0, maxsize=440 if column < columns else 0)
+                        minsize=0)
             column_state["count"] = columns
             column_state["cards"] = card_count
+            card_width = min(440, max(208, (available - 8 * (columns - 1)) // columns))
             content.grid_anchor("center")
             for index, card in enumerate(cards):
                 column = index % columns
+                card.configure(width=card_width)
                 card.grid(row=index // columns, column=column, sticky="ew",
                           padx=(0, 8) if column < columns-1 else (0, 0), pady=(0, 8))
         content.bind("<Configure>", layout_page_cards)
@@ -479,15 +482,15 @@ def open_settings(parent, on_change):
                     image.thumbnail((98, 98), Image.Resampling.LANCZOS)
                     photo = ImageTk.PhotoImage(image, master=window)
                     images.append(photo)
-                except (OSError, ValueError, TypeError):
-                    pass
+                except Exception:
+                    logging.exception("Could not load preview artwork for pet %s", name)
                 if page.get("logo"):
                     try:
                         with Image.open(page["logo"]) as source:
                             brand_logo = ImageTk.PhotoImage(source.convert("RGBA"), master=window)
                             images.append(brand_logo)
-                    except (OSError, ValueError, TypeError):
-                        pass
+                    except Exception:
+                        logging.exception("Could not load brand mark for pet %s", name)
 
                 def choose(n=name):
                     select_pet(n)
@@ -501,6 +504,7 @@ def open_settings(parent, on_change):
                                    name == selected_pet(), choose, photo, brand_logo)
                 cards.append(card)
                 card_by_name[name] = card
+                layout_page_cards()
             layout_page_cards()
 
     controls, card_by_name = {}, {}
