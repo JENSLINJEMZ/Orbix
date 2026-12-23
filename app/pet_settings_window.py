@@ -407,20 +407,23 @@ def open_settings(parent, on_change):
         intro.pack(fill="x")
         content = tk.Frame(body, bg=BG)
         content.pack(fill="x", pady=(12, 0))
-        column_state = {"count": None}
+        column_state = {"count": None, "cards": 0}
         def layout_page_cards(event=None):
             if tab != "Pages" or not content.winfo_exists():
                 return
             available = max(1, content.winfo_width())
             columns = max(1, min(4, (available + 8) // 216))
-            if columns == column_state["count"]:
+            card_count = len(cards)
+            if columns == column_state["count"] and card_count == column_state["cards"]:
                 return
+            if columns != column_state["count"]:
+                for column in range(4):
+                    content.grid_columnconfigure(
+                        column, weight=1 if column < columns else 0,
+                        uniform="pet-pages" if column < columns else "",
+                        minsize=0, maxsize=440 if column < columns else 0)
             column_state["count"] = columns
-            for column in range(4):
-                content.grid_columnconfigure(
-                    column, weight=1 if column < columns else 0,
-                    uniform="pet-pages" if column < columns else "",
-                    minsize=0, maxsize=440 if column < columns else 0)
+            column_state["cards"] = card_count
             content.grid_anchor("center")
             for index, card in enumerate(cards):
                 column = index % columns
