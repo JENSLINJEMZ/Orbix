@@ -457,7 +457,13 @@ def open_settings(parent, on_change):
             card.pack(fill="x", pady=(0, 8))
         else:
             pets = available_pets()
-            for page in pages():
+            page_items = pages()
+            if not page_items:
+                tk.Label(content,
+                         text="No companion artwork was found. Rebuild ORBits or add a pet folder with main.gif, main.png, or processed/main.webp.",
+                         bg=CARD, fg=MUTED, font=(FONT, 9), wraplength=440,
+                         justify="left", padx=14, pady=14).pack(fill="x")
+            for page in page_items:
                 name = page["id"]
                 photo = None
                 brand_logo = None

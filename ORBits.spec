@@ -8,12 +8,9 @@ hidden = collect_submodules(
 hidden += ["app.desktop_pet", "sounddevice", "_sounddevice_data", "pystray._win32"]
 data = [("web", "web")] + collect_data_files("_sounddevice_data")
 root = Path(SPECPATH)
+pet_root = root / "pets"
 data += [(str(path), str(path.parent.relative_to(root)))
-         for path in (root / "pets").glob("*/processed/*.webp")]
-data += [(str(path), str(path.parent.relative_to(root)))
-         for path in (root / "pets").glob("*/processed/agent-logo.png")]
-data += [(str(path), str(path.parent.relative_to(root)))
-         for path in (root / "pets").glob("*/manifest.json")]
+         for path in pet_root.rglob("*") if path.is_file()]
 
 a = Analysis(["launcher.py"], pathex=["."], binaries=[], datas=data,
              hiddenimports=hidden, hookspath=[], runtime_hooks=[], excludes=["cv2", "numpy"])

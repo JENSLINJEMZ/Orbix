@@ -18,6 +18,13 @@ function render(state) {
   const list = el('page-list');
   const focusedPage = document.activeElement?.name === 'pet-page' ? document.activeElement.value : null;
   list.replaceChildren();
+  if (!state.pages.length) {
+    const empty = document.createElement('p');
+    empty.className = 'page-empty';
+    empty.textContent = 'No companion artwork was found. Rebuild ORBits or add a pet folder with main.gif, main.png, or processed/main.webp.';
+    list.append(empty);
+    return;
+  }
   for (const page of state.pages) {
     const label = document.createElement('label');
     label.className = 'page-choice';

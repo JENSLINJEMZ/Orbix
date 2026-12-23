@@ -33,6 +33,9 @@ def write_setting_file(path, value):
 def pet_roots():
     roots = [data_directory() / "pets"]
     if getattr(sys, "frozen", False):
+        bundle_root = getattr(sys, "_MEIPASS", None)
+        if bundle_root:
+            roots.append(Path(bundle_root) / "pets")
         roots.append(Path(sys.executable).resolve().parent / "pets")
     roots.append(Path(__file__).resolve().parent.parent / "pets")
     return roots
