@@ -17,6 +17,7 @@ from .assistant_tools import LIVE_FUNCTIONS, ToolRequest, perform_tool, requeste
 from .screen_context import resolve_query
 from .pet_control import router as pet_router
 from .api_settings import router as api_settings_router
+from .runtime_mode import demo_mode
 from .assistant_tools import site_url
 from fastapi import HTTPException
 
@@ -27,7 +28,6 @@ app.include_router(pet_router)
 app.include_router(api_settings_router)
 logger = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent.parent / 'web'
-DEMO = os.getenv('DEMO_MODE', 'true').lower() == 'true'
 shared_screen = {}
 
 
@@ -45,7 +45,7 @@ def live_failure_message(exc):
 
 @app.get('/health')
 async def health():
-    return {'status': 'ok', 'demo': DEMO}
+    return {'status': 'ok', 'demo': demo_mode()}
 
 
 async def relay_input(ws, session=None, screen_state=None):
@@ -243,7 +243,7 @@ async def relay_output(ws, session, screen_state=None):
 async def websocket_endpoint(ws: WebSocket):
     await ws.accept()
     try:
-        if DEMO:
+        if demo_mode():
             await ws.send_json({'type': 'ready', 'demo': True})
             await relay_input(ws)
             return

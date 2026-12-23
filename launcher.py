@@ -73,6 +73,7 @@ def main():
         return
     if smoke:
         os.environ["DEMO_MODE"] = "true"
+        os.environ["ORBIT_SMOKE_TEST"] = "true"
     port = available_port()
     os.environ["SCREEN_ASSISTANT_PORT"] = str(port)
     import uvicorn

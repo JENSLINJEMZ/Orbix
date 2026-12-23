@@ -15,6 +15,7 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 from .web_research import google_research, read_page, research_documents, summarize
+from .runtime_mode import demo_mode
 
 router = APIRouter(prefix='/api/tools')
 logger = logging.getLogger(__name__)
@@ -120,7 +121,7 @@ async def perform_tool(request: ToolRequest, on_delta=None):
     if request.mode == 'site' and not site_url(prompt):
         raise HTTPException(422, 'Include a full public URL beginning with https:// or http://.')
     key = os.getenv('GEMINI_API_KEY', '')
-    if os.getenv('DEMO_MODE', 'true').lower() == 'true' or not key:
+    if demo_mode() or not key:
         raise HTTPException(503, 'Enable live mode and configure GEMINI_API_KEY to use these tools.')
     try:
         if request.language != 'auto':

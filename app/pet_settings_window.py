@@ -98,6 +98,9 @@ class DarkScrollbar(tk.Canvas):
 
 class SettingCard(tk.Canvas):
     """A keyboard-operable setting or companion choice."""
+    _gradient_source = None
+    _backdrop_cache = {}
+
     def __init__(self, parent, title, description, kind, active, command, photo=None, brand_logo=None):
         self.height = 170 if kind == "page" else 72
         super().__init__(parent, height=self.height, bg=BG, highlightthickness=0, takefocus=True, cursor="hand2")
@@ -106,7 +109,8 @@ class SettingCard(tk.Canvas):
         self.backdrop = None
         self.backdrop_size = None
         self.hover = self.focused = False
-        self.bind("<Configure>", lambda event: self.paint())
+        self.paint_job = None
+        self.bind("<Configure>", self.schedule_paint)
         self.bind("<Enter>", lambda event: self.hovering(True))
         self.bind("<Leave>", lambda event: self.hovering(False))
         self.bind("<FocusIn>", lambda event: self.focused_as(True))
@@ -133,26 +137,53 @@ class SettingCard(tk.Canvas):
         self.paint()
 
     def preview_background(self, width, height):
-        size = (max(1, width), max(1, height))
-        if self.backdrop_size != size:
-            image = Image.new("RGBA", size)
-            pixels = image.load()
-            cx, cy = (size[0]-1)/2, (size[1]-1)/2
-            radius = math.sqrt(cx*cx + cy*cy) or 1
-            outer, inner = (31, 35, 45), (53, 65, 101)
-            for y in range(size[1]):
-                for x in range(size[0]):
-                    strength = max(0.0, 1 - math.sqrt((x-cx)**2 + (y-cy)**2)/radius) ** 1.7
-                    pixels[x, y] = tuple(round(a+(b-a)*strength) for a,b in zip(outer, inner)) + (255,)
-            mask = Image.new("L", size)
+        size = (max(32, ((width + 31) // 32) * 32), max(1, height))
+        backdrop = self._backdrop_cache.get(size)
+        if backdrop is None:
+            if self._gradient_source is None:
+                source_size = (512, 106)
+                image = Image.new("RGB", source_size)
+                pixels = image.load()
+                cx, cy = (source_size[0]-1)/2, (source_size[1]-1)/2
+                radius = math.sqrt(cx*cx + cy*cy) or 1
+                outer, inner = (31, 35, 45), (53, 65, 101)
+                for y in range(source_size[1]):
+                    for x in range(source_size[0]):
+                        strength = max(0.0, 1 - math.sqrt((x-cx)**2 + (y-cy)**2)/radius) ** 1.7
+                        pixels[x, y] = tuple(round(a+(b-a)*strength) for a,b in zip(outer, inner))
+                self._gradient_source = image
+            image = self._gradient_source.resize(size, Image.Resampling.BILINEAR).convert("RGBA")
             from PIL import ImageDraw
+            mask = Image.new("L", size)
             ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0]-1, size[1]-1), radius=12, fill=255)
             image.putalpha(mask)
-            self.backdrop = ImageTk.PhotoImage(image, master=self)
-            self.backdrop_size = size
-        return self.backdrop
+            backdrop = ImageTk.PhotoImage(image, master=self)
+            self._backdrop_cache[size] = backdrop
+            while len(self._backdrop_cache) > 24:
+                self._backdrop_cache.pop(next(iter(self._backdrop_cache)))
+        self.backdrop = backdrop
+        self.backdrop_size = size
+        return backdrop
+
+    def schedule_paint(self, event=None):
+        if self.paint_job:
+            try:
+                self.after_cancel(self.paint_job)
+            except tk.TclError:
+                pass
+        self.paint_job = self.after(32, self.finish_scheduled_paint)
+
+    def finish_scheduled_paint(self):
+        self.paint_job = None
+        self.paint()
 
     def paint(self):
+        if self.paint_job:
+            try:
+                self.after_cancel(self.paint_job)
+            except tk.TclError:
+                pass
+            self.paint_job = None
         width = max(100, self.winfo_width())
         height = self.height
         self.delete("all")
@@ -376,6 +407,26 @@ def open_settings(parent, on_change):
         intro.pack(fill="x")
         content = tk.Frame(body, bg=BG)
         content.pack(fill="x", pady=(12, 0))
+        column_state = {"count": None}
+        def layout_page_cards(event=None):
+            if tab != "Pages" or not content.winfo_exists():
+                return
+            available = max(1, content.winfo_width())
+            columns = max(1, min(4, (available + 8) // 216))
+            if columns == column_state["count"]:
+                return
+            column_state["count"] = columns
+            for column in range(4):
+                content.grid_columnconfigure(
+                    column, weight=1 if column < columns else 0,
+                    uniform="pet-pages" if column < columns else "",
+                    minsize=0, maxsize=440 if column < columns else 0)
+            content.grid_anchor("center")
+            for index, card in enumerate(cards):
+                column = index % columns
+                card.grid(row=index // columns, column=column, sticky="ew",
+                          padx=(0, 8) if column < columns-1 else (0, 0), pady=(0, 8))
+        content.bind("<Configure>", layout_page_cards)
         tk.Label(intro, text=tab, bg=BG, fg=FG, font=(FONT, 15, "bold")).pack(anchor="w")
         tk.Label(intro, text=("Personalize your desktop companion." if tab == "General"
                               else "Choose the companion shown on your desktop."),
@@ -406,8 +457,6 @@ def open_settings(parent, on_change):
             card.pack(fill="x", pady=(0, 8))
         else:
             pets = available_pets()
-            content.grid_columnconfigure(0, weight=1, uniform="pet-pages")
-            content.grid_columnconfigure(1, weight=1, uniform="pet-pages")
             for page in pages():
                 name = page["id"]
                 photo = None
@@ -443,9 +492,7 @@ def open_settings(parent, on_change):
                                    name == selected_pet(), choose, photo, brand_logo)
                 cards.append(card)
                 card_by_name[name] = card
-                index = len(cards)-1
-                card.grid(row=index//2, column=index%2, sticky="ew",
-                          padx=(0, 8) if index%2 == 0 else (0, 0), pady=(0, 8))
+            layout_page_cards()
 
     controls, card_by_name = {}, {}
     for name in ("General", "Pages"):
@@ -472,7 +519,7 @@ def open_settings(parent, on_change):
     grip.place(relx=1, rely=1, anchor="se", x=-5, y=-5)
     for offset in (0, 5, 10):
         grip.create_line(17-offset, 17, 17, 17-offset, fill="#667391", width=1)
-    resize_state = {"start": None}
+    resize_state = {"start": None, "geometry": None, "job": None}
     def start_resize(event):
         resize_state["start"] = (event.x_root, event.y_root,
                                   window.winfo_width(), window.winfo_height(),
@@ -486,8 +533,19 @@ def open_settings(parent, on_change):
         max_height = max(410, window.winfo_screenheight() - max(0, y))
         width = max(650, min(max_width, start_width + event.x_root - px))
         height = max(410, min(max_height, start_height + event.y_root - py))
-        window.geometry(f"{width}x{height}+{x}+{y}")
+        resize_state["geometry"] = (width, height, x, y)
+        if resize_state["job"] is None:
+            resize_state["job"] = window.after(16, apply_resize)
+    def apply_resize():
+        resize_state["job"] = None
+        geometry = resize_state["geometry"]
+        if geometry and window.winfo_exists():
+            window.geometry(f"{geometry[0]}x{geometry[1]}+{geometry[2]}+{geometry[3]}")
     def stop_resize(event=None):
+        if resize_state["job"] is not None:
+            window.after_cancel(resize_state["job"])
+            resize_state["job"] = None
+            apply_resize()
         resize_state["start"] = None
     grip.bind("<ButtonPress-1>", start_resize)
     grip.bind("<B1-Motion>", move_resize)
