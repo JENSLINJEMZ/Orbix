@@ -33,6 +33,8 @@ Edit `.env` locally or choose **Settings → General → Gemini API** from the d
 
 The output is `dist\ORBits.exe`. The build uses PyInstaller and bundles the Python runtime and dashboard files. Build on Windows to produce a Windows executable. The GitHub Actions **Build Windows** workflow also produces a downloadable artifact.
 
+Release builds can be signed through Microsoft Artifact Signing once the signing account and GitHub Actions environment are configured. See [SIGNING.md](SIGNING.md). Local builds remain unsigned unless signed separately.
+
 ## Custom pets
 
 ORBits loads pets from folders under `pets/`. Shiro is the default. Open
