@@ -89,7 +89,9 @@ class PetClient:
                     async for raw in ws:
                         message = json.loads(raw)
                         if message.get("type") == "audio":
-                            if self.voice.is_set() and time.monotonic() >= self.discard_until:
+                            # Text requests also receive spoken audio from Gemini. Keep
+                            # playback independent from the microphone/listening toggle.
+                            if time.monotonic() >= self.discard_until:
                                 self.playback.push(base64.b64decode(message["data"]))
                         else:
                             if message.get("type") == "interrupted":
@@ -149,6 +151,15 @@ class PetClient:
                     def playback(data, frames, timing, status):
                         data[:] = self.playback.read(len(data))
                     try:
+                        # Keep the speaker output ready for text-only turns. The mic
+                        # remains opt-in and is opened only while voice mode is active.
+                        try:
+                            output_stream = sd.RawOutputStream(samplerate=24000, channels=1,
+                                dtype="int16", callback=playback)
+                            output_stream.start()
+                        except Exception as exc:
+                            output_stream = None
+                            self.events.put({"type": "pet_error", "text": "Audio playback: " + str(exc)})
                         while not self.closed.is_set():
                             if snapshot is not None and time.monotonic() >= snapshot_at:
                                 await ws.send(snapshot)
@@ -181,24 +192,18 @@ class PetClient:
                                 try:
                                     input_stream = sd.RawInputStream(samplerate=16000, blocksize=320,
                                         channels=1, dtype="int16", callback=capture)
-                                    output_stream = sd.RawOutputStream(samplerate=24000, channels=1,
-                                        dtype="int16", callback=playback)
                                     input_stream.start()
-                                    output_stream.start()
                                     self.events.put({"type": "pet_voice", "state": "listening"})
                                 except Exception as exc:
-                                    for stream in (input_stream, output_stream):
-                                        if stream:
-                                            stream.close()
-                                    input_stream = output_stream = None
+                                    if input_stream:
+                                        input_stream.close()
+                                    input_stream = None
                                     self.voice.clear()
                                     self.events.put({"type": "pet_error", "text": "Microphone: " + str(exc)})
                             elif not self.voice.is_set() and input_stream is not None:
                                 input_stream.stop()
                                 input_stream.close()
-                                output_stream.stop()
-                                output_stream.close()
-                                input_stream = output_stream = None
+                                input_stream = None
                                 self.playback.clear()
                                 while not self.microphone.empty():
                                     try:
@@ -230,6 +235,10 @@ class PetClient:
                             screen_stop.set()
                         for stream in (input_stream, output_stream):
                             if stream:
+                                try:
+                                    stream.stop()
+                                except Exception:
+                                    pass
                                 stream.close()
 
                 tasks = [asyncio.create_task(receive()), asyncio.create_task(send())]
