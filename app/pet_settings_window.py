@@ -31,6 +31,71 @@ def round_box(canvas, x, y, right, bottom, radius, fill, outline=""):
     return canvas.create_polygon(points, smooth=True, splinesteps=24, fill=fill, outline=outline, width=1)
 
 
+class DarkScrollbar(tk.Canvas):
+    """Compact canvas scrollbar that follows the settings dark theme."""
+    def __init__(self, parent, command):
+        super().__init__(parent, width=12, bg=BG, highlightthickness=0, bd=0,
+                         cursor="hand2")
+        self.command = command
+        self.first, self.last = 0.0, 1.0
+        self.thumb_top, self.thumb_height = 0.0, 0.0
+        self.drag_offset = None
+        self.hovered = False
+        self.bind("<Configure>", self.redraw)
+        self.bind("<Enter>", self.on_enter)
+        self.bind("<Leave>", self.on_leave)
+        self.bind("<Button-1>", self.on_press)
+        self.bind("<B1-Motion>", self.on_drag)
+        self.bind("<ButtonRelease-1>", self.on_release)
+
+    def set(self, first, last):
+        self.first, self.last = float(first), float(last)
+        self.redraw()
+
+    def redraw(self, event=None):
+        self.delete("all")
+        height = self.winfo_height()
+        if height <= 1 or self.last - self.first >= .999:
+            return
+        track_top, track_height = 3, max(1, height - 6)
+        self.thumb_height = max(28, track_height * (self.last - self.first))
+        self.thumb_height = min(track_height, self.thumb_height)
+        self.thumb_top = track_top + (track_height - self.thumb_height) * self.first / max(.001, 1-(self.last-self.first))
+        shade = ACCENT if self.hovered else "#525b6c"
+        round_box(self, 3, self.thumb_top, 10, self.thumb_top + self.thumb_height,
+                  4, shade)
+
+    def on_enter(self, event=None):
+        self.hovered = True
+        self.redraw()
+
+    def on_leave(self, event=None):
+        self.hovered = False
+        self.redraw()
+
+    def fraction_at(self, y):
+        track_height = max(1, self.winfo_height() - 6)
+        return max(0.0, min(1.0, (y - 3) / track_height))
+
+    def on_press(self, event):
+        if self.thumb_top <= event.y <= self.thumb_top + self.thumb_height:
+            self.drag_offset = event.y - self.thumb_top
+        else:
+            self.command("moveto", self.fraction_at(event.y))
+            self.drag_offset = self.thumb_height / 2
+
+    def on_drag(self, event):
+        if self.drag_offset is None:
+            return
+        track_height = max(1, self.winfo_height() - 6)
+        usable = max(1, track_height - self.thumb_height)
+        top = max(3, min(3 + usable, event.y - self.drag_offset))
+        self.command("moveto", (top - 3) / usable)
+
+    def on_release(self, event=None):
+        self.drag_offset = None
+
+
 class SettingCard(tk.Canvas):
     """A keyboard-operable setting or companion choice."""
     def __init__(self, parent, title, description, kind, active, command, photo=None, brand_logo=None):
@@ -204,8 +269,7 @@ def open_settings(parent, on_change):
     area.grid(row=2, column=0, sticky="nsew")
     viewport = tk.Canvas(area, bg=BG, highlightthickness=0)
     viewport.pack(side="left", fill="both", expand=True)
-    scrollbar = tk.Scrollbar(area, orient="vertical", command=viewport.yview, width=8,
-                             bg=LINE, troughcolor=BG, activebackground=MUTED, bd=0, highlightthickness=0)
+    scrollbar = DarkScrollbar(area, viewport.yview)
     viewport.configure(yscrollcommand=scrollbar.set)
     body = tk.Frame(viewport, bg=BG)
     body_id = viewport.create_window(0, 0, anchor="nw", window=body)
@@ -402,6 +466,32 @@ def open_settings(parent, on_change):
     for widget in (header, labels):
         widget.bind("<ButtonPress-1>", start_drag)
         widget.bind("<B1-Motion>", move_drag)
+
+    grip = tk.Canvas(window, width=18, height=18, bg=BG, highlightthickness=0,
+                     cursor="size_nw_se")
+    grip.place(relx=1, rely=1, anchor="se", x=-5, y=-5)
+    for offset in (0, 5, 10):
+        grip.create_line(17-offset, 17, 17, 17-offset, fill="#667391", width=1)
+    resize_state = {"start": None}
+    def start_resize(event):
+        resize_state["start"] = (event.x_root, event.y_root,
+                                  window.winfo_width(), window.winfo_height(),
+                                  window.winfo_x(), window.winfo_y())
+    def move_resize(event):
+        start = resize_state["start"]
+        if not start:
+            return
+        px, py, start_width, start_height, x, y = start
+        max_width = max(650, window.winfo_screenwidth() - max(0, x))
+        max_height = max(410, window.winfo_screenheight() - max(0, y))
+        width = max(650, min(max_width, start_width + event.x_root - px))
+        height = max(410, min(max_height, start_height + event.y_root - py))
+        window.geometry(f"{width}x{height}+{x}+{y}")
+    def stop_resize(event=None):
+        resize_state["start"] = None
+    grip.bind("<ButtonPress-1>", start_resize)
+    grip.bind("<B1-Motion>", move_resize)
+    grip.bind("<ButtonRelease-1>", stop_resize)
     window.bind("<Escape>", lambda event: window.destroy())
     show("General")
     window.update_idletasks()
