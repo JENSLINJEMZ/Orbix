@@ -1,0 +1,48 @@
+# ORBits V2 architecture
+
+## Direction
+
+Keep the existing Gemini Live relay, desktop pet, tray, dashboard, and tool
+routes as the V1-compatible shell. Add agent behavior behind internal service
+boundaries instead of replacing those paths.
+
+```text
+Chat / voice / MCP
+        |
+     Task API ---- Task store / redacted event log
+        |
+ Planner -> typed plan -> authorization policy -> platform adapter
+        ^                                      |
+        +--- Observation (screen / window / OCR / accessibility) <--- OS
+```
+
+Provider adapters should be separate from planning, decisions, vision, and
+speech roles. UI, voice, and MCP must call the same task and authorization
+services. Desktop adapters must not be reachable directly from model output.
+
+## Current V2 foundation
+
+- `app/agent_contracts.py` defines execution modes, task states, typed action
+  requests, plan steps, and plan bounds.
+- `app/safety_policy.py` provides a pure authorization decision function. It
+  has no desktop I/O and is not yet connected to V1 routes or a task runner.
+- Freefall findings and evidence scope are documented under `docs/research/`.
+
+## Current ORBits boundary
+
+`launcher.py` owns local settings/tray startup; `app/main.py` relays Gemini Live
+and tool calls; `app/assistant_tools.py` and `app/web_research.py` implement
+tools; `app/screen_context.py` provides shared screen context; and
+`app/desktop_pet.py` / `app/pet_client.py` implement the pet interaction.
+V2 must preserve these APIs while the task, provider, observation, and control
+services are introduced incrementally.
+
+## Not implemented
+
+There is no V2 planner, task persistence API, generalized capture engine, OCR or
+accessibility layer, mouse/keyboard executor, provider registry, MCP server, or
+multi-platform control support yet. The current authorization module is a
+foundation only; it does not grant capabilities to the running app.
+
+See [the Freefall analysis](research/FREEFALL_ARCHITECTURE.md) and
+[the implementation plan](research/V2_IMPLEMENTATION_PLAN.md).

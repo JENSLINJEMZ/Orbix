@@ -1,0 +1,31 @@
+# ORBits V2 security baseline
+
+## Current policy foundation
+
+`app/safety_policy.py` is a pure decision function. Screen capture requires a
+screen permission; Drive input requires both a desktop-control permission and
+explicit session consent; file changes, messages, and purchases require a
+separate confirmation; shell commands and credential entry are denied. Dry-run
+does not execute input, Guide only permits local highlighting, and Background
+is read-only until a safe target adapter exists.
+
+These checks are not yet connected to ORBits runtime paths. They do not make
+V2 desktop automation available. A future executor must still verify target
+identity and freshness, support cancellation and user takeover, and release
+held inputs on every exit path.
+
+## Required before desktop control
+
+- One policy gate shared by UI, voice, and MCP.
+- Separate screen, microphone, and desktop-control permission state with clear
+  visible status and revocation.
+- No password-field reads, hidden persistence, or unrestricted shell by default.
+- Confirmation for sending, deleting/modifying important files, purchases, and
+  other high-impact actions.
+- Emergency stop, cancellation propagation, and release-all behavior.
+- Local-only authenticated MCP by default; never expose unauthenticated control.
+- Credentials kept out of frontend, logs, source control, and telemetry.
+- Simulated-desktop and permission-denial tests before real OS adapters.
+
+The reference project's residual risks and platform-specific limits are
+recorded in [the security analysis](research/FREEFALL_SECURITY_ANALYSIS.md).
