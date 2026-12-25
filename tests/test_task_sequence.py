@@ -5,6 +5,23 @@ from app.task_window import TaskWindow
 from app.window_agent import ExecutionMode, propose
 
 
+def test_dictation_only_uses_user_speech():
+    panel = Mock(listening=True, owns_mic=True)
+    panel.pet.voice = True
+    TaskWindow.voice_event(panel, "transcript", "assistant")
+    TaskWindow.voice_event(panel, "user_transcript", "தமிழ்")
+    panel.goal.insert.assert_called_once_with("end", "தமிழ்")
+    TaskWindow.end_dictation(panel)
+    panel.pet.set_voice.assert_called_once_with(False)
+    assert not panel.listening
+
+
+def test_dictation_preserves_existing_voice_session():
+    panel = Mock(listening=True, owns_mic=False)
+    TaskWindow.end_dictation(panel)
+    panel.pet.set_voice.assert_not_called()
+
+
 def test_each_approval_consumed_once_and_old_callbacks_ignored():
     panel = Mock()
     panel.plan = propose("0\n0", ExecutionMode.BACKGROUND, {"controls": [

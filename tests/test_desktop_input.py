@@ -35,6 +35,7 @@ def test_window_binding():
 def test_pointer(monkeypatch, op, flags):
     monkeypatch.setattr(mouse.time, "sleep", lambda n: None)
     driver = Mock()
+    driver.pressed.return_value = False
     driver.pos = (0,0)
     driver.at.side_effect = lambda: driver.pos
     driver.move.side_effect = lambda pos: setattr(driver,"pos",pos)

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added task dictation, refresh and revision with consent reset, and refusal
+  to start physical input while a mouse button is held.
+
 - Added editable local memory, a separate stdio MCP server with 12 tools,
   a review inbox and a headless packaged agent check.
 

@@ -14,14 +14,15 @@ BG, FG, CARD = "#181a21", "#f4f5ff", "#292e3d"
 
 
 class TaskWindow(tk.Toplevel):
-    def __init__(self, root, history):
+    def __init__(self, root, pet):
         super().__init__(root, bg=BG)
         self.title("ORBits  /  Desktop tasks")
         self.geometry("610x620")
         self.minsize(520, 510)
         self.stop_event = threading.Event()
         self.snapshot = self.plan = None
-        self.history = history
+        self.pet = pet
+        self.listening = self.owns_mic = False
         self.external = None
         self.planning = False
         self.protocol("WM_DELETE_WINDOW", self.close_panel)
@@ -46,6 +47,7 @@ class TaskWindow(tk.Toplevel):
         button(bar, "Allow window scan", self.select, "#394c84")
         button(bar, "Stop & clear", self.stop, "#813d4a")
         button(bar, "Use last voice / chat", self.use_last)
+        self.mic = button(bar, "Dictate", self.dictate)
         bar = row()
         self.add_window = button(bar, "Add window", lambda: self.select(True))
         self.ocr = button(bar, "Read last window locally", self.read_text)
@@ -70,6 +72,7 @@ class TaskWindow(tk.Toplevel):
         self.next_button = button(bar, "Next", self.advance, "#394c84")
         self.pause = button(bar, "Pause", self.toggle)
         self.batch = button(bar, "Review sequence", self.review_sequence)
+        self.refresh = button(bar, "Revise", self.revise)
         tk.Label(row(), textvariable=self.status, bg=BG, fg="#adc1ff", wraplength=480,
                  justify="left").pack(anchor="w")
         self.log = tk.Text(self, bg=CARD, fg=FG, wrap="word", state="disabled", padx=8, pady=8)
@@ -102,16 +105,75 @@ class TaskWindow(tk.Toplevel):
 
     def finish_request(self, state):
         if self.external:
+            self.refresh.config(state="normal")
             try:
                 task_store.update(self.external, ("review",), state)
             except task_store.sqlite3.Error:
                 self.status.set("Could not update MCP status.")
             self.external = None
 
+    def dictate(self):
+        if self.listening:
+            self.end_dictation()
+            return
+        if self.plan or self.planning or self.external or not self.snapshot:
+            self.status.set("Scan a window first, or choose Revise to change an active plan.")
+            return
+        self.listening = True
+        self.owns_mic = not self.pet.voice
+        if self.owns_mic:
+            self.pet.set_voice(True)
+        self.mic.config(text="End dictation")
+        self.status.set("Listening via Gemini Live. Review the transcript before planning.")
+
+    def voice_event(self, kind, text):
+        if not self.listening:
+            return
+        if kind == "user_transcript":
+            self.goal.insert("end", text)
+            self.goal.see("end")
+        elif kind in ("turn_complete", "pet_error", "error", "pet_disconnected"):
+            self.end_dictation()
+
+    def end_dictation(self):
+        if self.owns_mic and self.pet.voice:
+            self.pet.set_voice(False)
+        self.listening = self.owns_mic = False
+        self.mic.config(text="Dictate")
+
+    def revise(self):
+        if not self.windows or self.external:
+            return
+        goal = self.goal.get("1.0", "end-1c")
+        windows, context = self.windows, self.context
+        self.stop()
+        if not self.cloud.get():
+            goal = ""
+        self.goal.insert("1.0", goal)
+        self.stop_event = threading.Event()
+        self.watch_escape(self.stop_event)
+        self.status.set("Prior approvals cleared. Refreshing selected windows…")
+
+        def refresh(stop):
+            current = {}
+            for handle, previous in windows.items():
+                value = access(handle, stop, context=context)
+                if value["identity"] != previous["identity"]:
+                    raise InterruptedError()
+                current[handle] = value
+            return current
+
+        def updated(current):
+            self.windows = current
+            self.show_controls(current[self.handle])
+            self.status.set("Check the updated control numbers and revise your instruction.")
+
+        self.run(refresh, updated, "Window changed or closed. Select the target again.")
+
     def use_last(self):
         if not self.snapshot or self.plan:
             return
-        for role, text in reversed(self.history()):
+        for role, text in reversed(self.pet.history):
             if role == "You":
                 self.goal.delete("1.0", "end")
                 self.goal.insert("1.0", text)
@@ -133,6 +195,8 @@ class TaskWindow(tk.Toplevel):
 
     def stop(self):
         self.stop_event.set()
+        self.end_dictation()
+        self.refresh.config(state="disabled")
         self.finish_request("cancelled")
         self.planning = False
         self.ocr_text = ""
@@ -186,10 +250,14 @@ class TaskWindow(tk.Toplevel):
         poll()
 
     def select(self, append=False):
+        self.end_dictation()
         if not append:
             self.stop()
         else:
             self.stop_event.set()
+            self.refresh.config(state="disabled")
+            self.ocr.config(state="disabled")
+            self.snapshot = None
             self.add_window.config(state="disabled")
             self.preview.config(state="disabled")
         if os.name != "nt":
@@ -216,6 +284,7 @@ class TaskWindow(tk.Toplevel):
                  "Could not read this window. Check application permissions or select another window.")
 
     def show_controls(self, snapshot):
+        self.refresh.config(state="normal")
         self.ocr_text = ""
         self.ocr.config(state="normal" if not snapshot.get("private", True) else "disabled")
         self.windows[self.handle] = snapshot
@@ -247,6 +316,7 @@ class TaskWindow(tk.Toplevel):
         self.status.set("Local OCR complete.")
 
     def prepare(self):
+        self.end_dictation()
         goal = self.goal.get("1.0", "end").strip()
         if not goal or len(goal) > 4000:
             self.status.set("Enter an instruction of 1–4000 characters.")
@@ -353,6 +423,7 @@ class TaskWindow(tk.Toplevel):
         if self.paused or self.stop_event.is_set():
             return
         step, mode = self.plan.steps[self.index], self.plan.mode
+        self.refresh.config(state="disabled")
         self.batch.config(state="disabled")
         if self.approved:
             if mode != Mode.BACKGROUND or self.approved[0] != step.action.action_id:
@@ -391,6 +462,8 @@ class TaskWindow(tk.Toplevel):
         self.run(send, self.acknowledge, "Stopped. Target changed, access failed or result unknown. Check the app before retrying.")
 
     def acknowledge(self, rect):
+        if not self.external:
+            self.refresh.config(state="normal")
         if rect:
             x, y, width, height = rect
             tip = tk.Toplevel(self, bg="#334ba3")

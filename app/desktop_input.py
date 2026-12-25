@@ -33,6 +33,9 @@ class WindowsMouse:
                 and self.api.GetAncestor(HWND(child), 2) == self.handle
                 and not any(self.api.GetAsyncKeyState(k) & 0x8000 for k in (16,17,18,27,91,92)))
 
+    def pressed(self):
+        return any(self.api.GetAsyncKeyState(k) & 0x8000 for k in (1,2,4,5,6))
+
     def move(self, pos):
         if not self.api.SetCursorPos(*pos):
             raise InterruptedError()
@@ -49,7 +52,7 @@ def gesture(mouse, stop, start, point, operation, end=None):
     previous = start
 
     def guard(pos):
-        if stop.is_set() or mouse.at() != previous or not mouse.valid(pos):
+        if stop.is_set() or mouse.at() != previous or not mouse.valid(pos) or (not held and mouse.pressed()):
             raise InterruptedError("Pointer takeover or target change")
 
     def travel(dest):

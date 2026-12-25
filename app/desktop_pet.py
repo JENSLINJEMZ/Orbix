@@ -246,6 +246,8 @@ class DesktopPet:
             except queue.Empty:
                 break
             kind = event.get("type")
+            if getattr(self, "tasks", None) and self.tasks.winfo_exists():
+                self.tasks.voice_event(kind, event.get("text", ""))
             if kind in ("transcript", "user_transcript"):
                 self.append("Assistant" if kind == "transcript" else "You", event.get("text", ""), stream=True)
                 role = "Pet" if kind == "transcript" else "You"
@@ -764,7 +766,7 @@ class DesktopPet:
     def show_tasks(self):
         from .task_window import TaskWindow
         if not getattr(self, "tasks", None) or not self.tasks.winfo_exists():
-            self.tasks = TaskWindow(self.root, lambda: self.history)
+            self.tasks = TaskWindow(self.root, self)
         self.tasks.lift()
 
     def menu_items(self):

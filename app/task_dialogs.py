@@ -80,6 +80,9 @@ def inbox(panel):
         elif result is not None:
             task_store.update(key, ("pending",), "shared", result)
         elif task_store.update(key, ("pending",), "review"):
+            panel.end_dictation()
+            panel.add_window.config(state="disabled")
+            panel.refresh.config(state="disabled")
             panel.external = key
             panel.single = tool == "action"
             panel.goal.delete("1.0","end")

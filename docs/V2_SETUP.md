@@ -40,6 +40,12 @@ or `drag 1 2` with numbered buttons. Drag stays within one window. Each
 gesture requires approval. Return to the named window and leave the mouse
 still during revalidation. Edit fields continue to use accessibility APIs.
 
+**Dictate** uses Gemini Live to append speech to your instruction. End
+dictation and edit the transcript before choosing **Plan**. Enable Gemini
+planning before the scan to plan from natural language. **Revise** discards
+prior approvals, refreshes selected windows and keeps the natural-language
+goal. Local numeric commands are cleared because indices may have changed.
+
 ## Memory and MCP
 
 In **Desktop tasks → Memory**, save or edit notes and use **Insert into instruction**
@@ -48,7 +54,7 @@ Use **Delete saved memory** to remove the local note. Already inserted copies
 remain in the editor until cleared.
 
 Install the companion server from the source checkout with
-` .\.venv\Scripts\python.exe -m pip install -r requirements-mcp.txt`.
+`.\.venv\Scripts\python.exe -m pip install -r requirements-mcp.txt`.
 For a stdio MCP client, replace the example paths with your project directory.
 
 ```json

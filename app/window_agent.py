@@ -123,11 +123,10 @@ def cursor():
 
 def check_target(snapshot, step, current):
     expected = snapshot["controls"][step.action.parameters["control"]]
-    if current is snapshot:
-        current = dict(snapshot, identity=expected.get("identity", snapshot.get("identity")))
-    elif "handle" in expected:
+    if current is not snapshot and "handle" in expected:
         current = dict(current, controls=combine({expected["handle"]:current})["controls"])
-    if (expected.get("identity", snapshot.get("identity")) != current["identity"] or expected["id"] != step.action.target
+    if ((current is not snapshot and expected.get("identity", snapshot.get("identity")) != current["identity"])
+            or expected["id"] != step.action.target
             or expected["kind"] != step.action.kind.value or expected not in current["controls"]):
         raise ValueError("Target changed")
     return expected
