@@ -764,7 +764,7 @@ class DesktopPet:
     def show_tasks(self):
         from .task_window import TaskWindow
         if not getattr(self, "tasks", None) or not self.tasks.winfo_exists():
-            self.tasks = TaskWindow(self.root, self.history)
+            self.tasks = TaskWindow(self.root, lambda: self.history)
         self.tasks.lift()
 
     def menu_items(self):

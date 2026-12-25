@@ -13,3 +13,5 @@
 
 - Added Desktop tasks to the Windows pet with local and optional Gemini plans,
   per-step approvals, pause, resume, Escape cancellation and stale target checks.
+- Background sequences can run automatically after individual review. Pausing
+  revokes unused approvals. Failed or uncertain operations stop the sequence.

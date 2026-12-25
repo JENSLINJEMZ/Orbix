@@ -24,6 +24,11 @@ Drive gives you four seconds to return to the target after each approval.
 Applications can change focus in response to their own actions. Check each
 result before continuing. Escape or **Stop & clear** cancels pending steps.
 
+For a Background plan with multiple steps, choose **Review sequence**.
+Check each action and start the run. The assistant validates each target again
+and waits for its acknowledgement before continuing. Pause clears unused
+approvals. A button may change the app even if its acknowledgement times out.
+
 Run the V2 contract tests with:
 
 ```powershell

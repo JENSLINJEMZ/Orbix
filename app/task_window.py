@@ -60,6 +60,7 @@ class TaskWindow(tk.Toplevel):
         self.preview = button(bar, "Plan", self.prepare)
         self.next_button = button(bar, "Next", self.advance, "#394c84")
         self.pause = button(bar, "Pause", self.toggle)
+        self.batch = button(bar, "Review sequence", self.review_sequence)
         tk.Label(row(), textvariable=self.status, bg=BG, fg="#adc1ff", wraplength=480,
                  justify="left").pack(anchor="w")
         self.log = tk.Text(self, bg=CARD, fg=FG, wrap="word", state="disabled", padx=8, pady=8)
@@ -69,7 +70,7 @@ class TaskWindow(tk.Toplevel):
     def use_last(self):
         if not self.snapshot or self.plan:
             return
-        for role, text in reversed(self.history):
+        for role, text in reversed(self.history()):
             if role == "You":
                 self.goal.delete("1.0", "end")
                 self.goal.insert("1.0", text)
@@ -91,6 +92,10 @@ class TaskWindow(tk.Toplevel):
 
     def stop(self):
         self.stop_event.set()
+        self.approved = ()
+        self.batch.config(state="disabled")
+        if getattr(self, "review_dialog", None) and self.review_dialog.winfo_exists():
+            self.review_dialog.destroy()
         self.snapshot = self.plan = None
         self.paused = False
         self.goal.delete("1.0", "end")
@@ -191,12 +196,16 @@ class TaskWindow(tk.Toplevel):
         self.prompt()
 
     def prompt(self):
+        self.batch.config(state="disabled")
         if self.index == len(self.plan.steps):
+            self.approved = ()
             self.status.set("All steps acknowledged. Check the result in the target app.")
             self.preview.config(state="normal")
             self.plan = None
             return
         mode = self.plan.mode
+        if mode == Mode.BACKGROUND and len(self.plan.steps) - self.index > 1:
+            self.batch.config(state="normal")
         label = {Mode.GUIDE: "Show location", Mode.DRIVE: "Allow Drive step",
                  Mode.BACKGROUND: "Allow background step"}[mode]
         self.next_button.config(state="normal", text=label)
@@ -204,13 +213,65 @@ class TaskWindow(tk.Toplevel):
         self.status.set(f'{self.snapshot["app"]}  •  {self.index+1}/{len(self.plan.steps)}  '
                         + self.plan.steps[self.index].instruction)
 
+    def review_sequence(self):
+        dialog = self.review_dialog = tk.Toplevel(self)
+        dialog.title("Review background actions")
+        dialog.transient(self)
+        dialog.configure(bg=BG)
+        dialog.grab_set()
+        dialog.bind("<Escape>", lambda e: self.stop())
+        tk.Label(dialog, text=f'Allow these actions in {self.snapshot["app"]}?',
+                 bg=BG, fg=FG, font=("Segoe UI", 12, "bold")).pack(pady=10)
+        body = tk.Text(dialog, width=62, height=14, wrap="word", bg=CARD, fg=FG)
+        scroll = tk.Scrollbar(dialog, command=body.yview)
+        body.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        body.pack(padx=10, fill="both", expand=True)
+        steps = self.plan.steps[self.index:]
+        checks = []
+        for step in steps:
+            flag = tk.BooleanVar(dialog)
+            checks.append(flag)
+            box = tk.Checkbutton(body, text="Allow step " + step.step_id, variable=flag,
+                                 bg=CARD, fg=FG, selectcolor=BG)
+            body.window_create("end", window=box)
+            body.insert("end", "  " + step.instruction + "\n\n")
+        body.config(state="disabled")
+
+        def start():
+            if not all(flag.get() for flag in checks):
+                dialog.bell()
+                return
+            dialog.destroy()
+            self.approved = tuple(step.action.action_id for step in steps)
+            self.advance()
+
+        tk.Button(dialog, text="Run all checked steps in order", command=start,
+                  bg="#394c84", fg=FG, relief="flat").pack(pady=10)
+        tk.Label(dialog, text="Check every step to start. Press Esc to stop pending actions.",
+                 bg=BG, fg=FG).pack(pady=5)
+
     def toggle(self):
         self.paused = not self.paused
         self.pause.config(text="Resume" if self.paused else "Pause")
-        self.next_button.config(state="disabled" if self.paused else "normal")
+        if self.paused:
+            self.approved = ()
+            self.next_button.config(state="disabled")
+            self.batch.config(state="disabled")
+            self.status.set("Paused. Remaining approvals cleared.")
+        else:
+            self.prompt()
 
     def advance(self):
+        if self.paused or self.stop_event.is_set():
+            return
         step, mode = self.plan.steps[self.index], self.plan.mode
+        self.batch.config(state="disabled")
+        if self.approved:
+            if mode != Mode.BACKGROUND or self.approved[0] != step.action.action_id:
+                self.stop()
+                return
+            self.approved = self.approved[1:]
         self.next_button.config(state="disabled")
         self.pause.config(state="disabled")
         if mode == Mode.DRIVE:
@@ -251,3 +312,13 @@ class TaskWindow(tk.Toplevel):
         self.write(f"Step {self.index+1}  •  " + ("Location shown" if rect else "Control acknowledged"))
         self.index += 1
         self.prompt()
+        if self.approved:
+            self.batch.config(state="disabled")
+            self.next_button.config(state="disabled")
+            token = self.stop_event
+            pending = self.approved
+            self.after(1200, lambda: self.continue_sequence(token, pending))
+
+    def continue_sequence(self, token, pending):
+        if not token.is_set() and pending == self.approved and not self.paused:
+            self.advance()
