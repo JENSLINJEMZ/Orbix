@@ -54,6 +54,18 @@ def wait_ready(port, thread):
 
 
 def main():
+    if "--check-agent" in sys.argv:
+        import asyncio
+        from PIL import Image
+        from app.local_ocr import recognize
+        from app.task_window import Mode, propose
+        from app.desktop_input import WindowsMouse
+        sample = {"controls": [{"id": "test", "kind": "click", "label": "Test"}]}
+        plan = propose("0", Mode.DRY_RUN, sample, False)
+        if len(plan.steps) != 1 or not WindowsMouse:
+            raise SystemExit(2)
+        asyncio.run(recognize(Image.new("RGB", (128, 128), "white")))
+        return
     config_path = settings_path()
     log_dir = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".config")) / "ORBits"
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -186,6 +198,8 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
+        if "--check-agent" in sys.argv:
+            raise SystemExit(1)
         logging.exception("Launcher failed")
         if "--smoke-test" not in sys.argv:
             from tkinter import messagebox

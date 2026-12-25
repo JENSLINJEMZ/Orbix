@@ -42,8 +42,10 @@ services are introduced incrementally.
 The pet opens `task_window.py`. Local steps or Gemini proposals in
 `window_agent.py` bind to one UI Automation snapshot. A Windows PowerShell
 helper receives data over stdin and waits for a final go-ahead before invoking
-a pattern. No model text is evaluated as code. Persistent tasks, general
-pointer input, OCR, MCP and other operating systems remain open.
+a pattern. No model text is evaluated as code. Drive rechecks UI Automation
+targets before moving the Windows pointer. Local OCR uses Windows Runtime.
+The separate MCP process exchanges requests with the pet through SQLite.
+The desktop adapters are Windows-specific.
 
 See [the Freefall analysis](research/FREEFALL_ARCHITECTURE.md) and
 [the implementation plan](research/V2_IMPLEMENTATION_PLAN.md).

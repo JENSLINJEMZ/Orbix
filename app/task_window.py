@@ -1,4 +1,4 @@
-"""Local control panel for a single explicitly selected window."""
+"""Local control panel for explicitly selected windows."""
 import ctypes
 import os
 import queue
@@ -6,6 +6,7 @@ import threading
 import tkinter as tk
 
 from .window_agent import access, check_target, foreground, propose, combine
+from . import task_store, task_dialogs
 from .agent_contracts import ActionKind, ActionRequest, ExecutionMode as Mode
 from .safety_policy import AuthorizationContext, Permission, authorize_action
 
@@ -21,6 +22,9 @@ class TaskWindow(tk.Toplevel):
         self.stop_event = threading.Event()
         self.snapshot = self.plan = None
         self.history = history
+        self.external = None
+        self.planning = False
+        self.protocol("WM_DELETE_WINDOW", self.close_panel)
         self.mode = tk.StringVar(self, Mode.DRY_RUN.value)
         self.cloud = tk.BooleanVar(self)
         self.status = tk.StringVar(self, "Select a window to begin.")
@@ -45,6 +49,8 @@ class TaskWindow(tk.Toplevel):
         bar = row()
         self.add_window = button(bar, "Add window", lambda: self.select(True))
         self.ocr = button(bar, "Read last window locally", self.read_text)
+        button(bar, "Memory", lambda: task_dialogs.memory(self))
+        button(bar, "MCP inbox", self.open_inbox)
         tk.Label(row(), text="Switch to the target within 4 seconds. Reads accessible buttons and edit locations.",
                  bg=BG, fg=FG).pack(anchor="w")
         bar = row()
@@ -69,6 +75,38 @@ class TaskWindow(tk.Toplevel):
         self.log = tk.Text(self, bg=CARD, fg=FG, wrap="word", state="disabled", padx=8, pady=8)
         self.log.pack(fill="both", expand=True, padx=18, pady=8)
         self.stop()
+
+    def close_panel(self):
+        self.stop()
+        self.destroy()
+
+    def open_inbox(self):
+        if self.external or self.plan or self.planning:
+            self.status.set("Finish or stop the current task before loading another.")
+            return
+        task_dialogs.inbox(self)
+
+    def watch_request(self, key):
+        if self.external != key:
+            return
+        try:
+            active = task_store.active(key)
+        except task_store.sqlite3.Error:
+            active = False
+        if not active:
+            self.external = None
+            self.stop()
+            self.status.set("External request withdrawn or expired.")
+            return
+        self.after(200, lambda: self.watch_request(key))
+
+    def finish_request(self, state):
+        if self.external:
+            try:
+                task_store.update(self.external, ("review",), state)
+            except task_store.sqlite3.Error:
+                self.status.set("Could not update MCP status.")
+            self.external = None
 
     def use_last(self):
         if not self.snapshot or self.plan:
@@ -95,6 +133,9 @@ class TaskWindow(tk.Toplevel):
 
     def stop(self):
         self.stop_event.set()
+        self.finish_request("cancelled")
+        self.planning = False
+        self.ocr_text = ""
         self.windows = {}
         self.add_window.config(state="disabled")
         self.ocr.config(state="disabled")
@@ -137,6 +178,7 @@ class TaskWindow(tk.Toplevel):
             if ok:
                 done(value)
             else:
+                self.finish_request("failed")
                 self.stop()
                 self.status.set(error)
 
@@ -174,6 +216,7 @@ class TaskWindow(tk.Toplevel):
                  "Could not read this window. Check application permissions or select another window.")
 
     def show_controls(self, snapshot):
+        self.ocr_text = ""
         self.ocr.config(state="normal" if not snapshot.get("private", True) else "disabled")
         self.windows[self.handle] = snapshot
         self.snapshot = snapshot = combine(self.windows)
@@ -195,8 +238,13 @@ class TaskWindow(tk.Toplevel):
         self.ocr.config(state="disabled")
         self.status.set("Reading window locally…")
         self.run(lambda stop: read_window(handle, identity, context, stop),
-                 lambda value: self.write("Local OCR · " + (value or "No text found")),
+                 self.show_ocr,
                  "OCR unavailable. Check the selected window and installed Windows languages.")
+
+    def show_ocr(self, value):
+        self.ocr_text = value
+        self.write("Local OCR · " + (value or "No text found"))
+        self.status.set("Local OCR complete.")
 
     def prepare(self):
         goal = self.goal.get("1.0", "end").strip()
@@ -205,18 +253,26 @@ class TaskWindow(tk.Toplevel):
             return
         self.preview.config(state="disabled")
         self.status.set("Planning…")
+        self.planning = True
         self.add_window.config(state="disabled")
         mode, snapshot, cloud = self.context.mode, self.snapshot, self.cloud.get()
         self.run(lambda stop: propose(goal, mode, snapshot, cloud), self.review,
                  "No valid plan. Check the control numbers or Gemini settings and scan again.")
 
     def review(self, plan):
+        self.planning = False
+        if self.external and self.single and len(plan.steps) != 1:
+            self.finish_request("failed")
+            self.stop()
+            self.status.set("External action requests must contain exactly one step.")
+            return
         self.plan = plan
         self.index = 0
         self.write("Plan  •  " + plan.mode.value)
         for step in plan.steps:
             self.write(step.step_id + "   " + step.instruction)
         if plan.mode == Mode.DRY_RUN:
+            self.finish_request("previewed")
             self.add_window.config(state="normal")
             self.plan = None
             self.status.set("Preview complete. No actions sent.")
@@ -227,6 +283,7 @@ class TaskWindow(tk.Toplevel):
     def prompt(self):
         self.batch.config(state="disabled")
         if self.index == len(self.plan.steps):
+            self.finish_request("acknowledged")
             self.add_window.config(state="normal")
             self.approved = ()
             self.status.set("All steps acknowledged. Check the result in the target app.")
@@ -311,6 +368,9 @@ class TaskWindow(tk.Toplevel):
             self.dispatch(step, mode)
 
     def dispatch(self, step, mode):
+        if self.external and not task_store.active(self.external):
+            self.stop()
+            return
         snapshot, context = self.snapshot, self.context
         handle = snapshot["controls"][step.action.parameters["control"]]["handle"]
         self.status.set("Checking target…")

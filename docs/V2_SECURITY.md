@@ -16,7 +16,17 @@ window ownership and cursor position during movement and release on interruption
 The helper skips password nodes and never reads edit values. UI metadata
 can still disclose sensitive labels. Stop cannot undo an action already sent.
 
-## Required before desktop control
+## Storage and MCP
+
+The stdio server opens no network port. Each process sees its own requests.
+The user approves sharing in the pet. A client cannot grant itself Drive
+permission. Notes and queued data are local plaintext in
+`%LOCALAPPDATA%/ORBits/tasks.sqlite3`. Keep secrets out. Inbox rows expire
+after one hour and are purged on the next database operation. Notes remain
+until edited or deleted. Other processes running as the user can access
+this file. The inbox is not a sandbox against local malware.
+
+## Design requirements
 
 - One policy gate shared by UI, voice, and MCP.
 - Separate screen, microphone, and desktop-control permission state with clear

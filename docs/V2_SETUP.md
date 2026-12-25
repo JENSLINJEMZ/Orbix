@@ -40,6 +40,37 @@ or `drag 1 2` with numbered buttons. Drag stays within one window. Each
 gesture requires approval. Return to the named window and leave the mouse
 still during revalidation. Edit fields continue to use accessibility APIs.
 
+## Memory and MCP
+
+In **Desktop tasks → Memory**, save or edit notes and use **Insert into instruction**
+to reuse them. Inserted text goes to Gemini when cloud planning is selected.
+Use **Delete saved memory** to remove the local note. Already inserted copies
+remain in the editor until cleared.
+
+Install the companion server from the source checkout with
+` .\.venv\Scripts\python.exe -m pip install -r requirements-mcp.txt`.
+For a stdio MCP client, replace the example paths with your project directory.
+
+```json
+{
+  "mcpServers": {
+    "orbits": {
+      "command": "C:/projects/Orbix/.venv/Scripts/python.exe",
+      "args": ["-m", "app.mcp_server"],
+      "cwd": "C:/projects/Orbix"
+    }
+  }
+}
+```
+
+Run the pet under the same Windows account. Choose the desired mode and
+scan the intended window. For OCR, read it locally first. Open **MCP inbox**
+to review the oldest request. Approving an instruction loads it into the
+editor. Choose **Plan** and review each operation. A request ID lets the
+same MCP session poll for results. Pause withdraws the request and resume
+queues it for fresh review. Observation tools return reviewed OCR text,
+selected app name or a flat list of controls. No screenshots are returned.
+
 Run the V2 contract tests with:
 
 ```powershell

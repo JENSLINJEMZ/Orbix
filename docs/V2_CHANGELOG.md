@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added editable local memory, a separate stdio MCP server with 12 tools,
+  a review inbox and a headless packaged agent check.
+
 - Added multi-window planning, physical Drive gestures and local Windows OCR.
 
 - Added immutable typed contracts for execution modes, task status, action
