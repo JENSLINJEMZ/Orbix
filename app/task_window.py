@@ -5,7 +5,7 @@ import queue
 import threading
 import tkinter as tk
 
-from .window_agent import access, check_target, foreground, propose
+from .window_agent import access, check_target, foreground, propose, combine
 from .agent_contracts import ActionKind, ActionRequest, ExecutionMode as Mode
 from .safety_policy import AuthorizationContext, Permission, authorize_action
 
@@ -42,6 +42,9 @@ class TaskWindow(tk.Toplevel):
         button(bar, "Allow window scan", self.select, "#394c84")
         button(bar, "Stop & clear", self.stop, "#813d4a")
         button(bar, "Use last voice / chat", self.use_last)
+        bar = row()
+        self.add_window = button(bar, "Add window", lambda: self.select(True))
+        self.ocr = button(bar, "Read last window locally", self.read_text)
         tk.Label(row(), text="Switch to the target within 4 seconds. Reads accessible buttons and edit locations.",
                  bg=BG, fg=FG).pack(anchor="w")
         bar = row()
@@ -92,6 +95,9 @@ class TaskWindow(tk.Toplevel):
 
     def stop(self):
         self.stop_event.set()
+        self.windows = {}
+        self.add_window.config(state="disabled")
+        self.ocr.config(state="disabled")
         self.approved = ()
         self.batch.config(state="disabled")
         if getattr(self, "review_dialog", None) and self.review_dialog.winfo_exists():
@@ -137,8 +143,13 @@ class TaskWindow(tk.Toplevel):
         threading.Thread(target=worker, daemon=True).start()
         poll()
 
-    def select(self):
-        self.stop()
+    def select(self, append=False):
+        if not append:
+            self.stop()
+        else:
+            self.stop_event.set()
+            self.add_window.config(state="disabled")
+            self.preview.config(state="disabled")
         if os.name != "nt":
             self.status.set("Window control requires Windows.")
             return
@@ -163,13 +174,29 @@ class TaskWindow(tk.Toplevel):
                  "Could not read this window. Check application permissions or select another window.")
 
     def show_controls(self, snapshot):
-        self.snapshot = snapshot
+        self.ocr.config(state="normal" if not snapshot.get("private", True) else "disabled")
+        self.windows[self.handle] = snapshot
+        self.snapshot = snapshot = combine(self.windows)
+        self.add_window.config(state="normal")
+        self.log.config(state="normal")
+        self.log.delete("1.0", "end")
+        self.log.config(state="disabled")
         self.status.set(f'{snapshot["app"]}  •  {len(snapshot["controls"])} accessible controls')
         for i, control in enumerate(snapshot["controls"]):
-            self.write(f'{i}   {control["label"]!r}   {control["rect"]}')
+            self.write(f'{i}   {control["app"]}   {control["label"]!r}   {control["rect"]}')
         if snapshot["controls"]:
             self.preview.config(state="normal")
         self.lift()
+
+    def read_text(self):
+        from .local_ocr import read_window
+        handle, context = self.handle, self.context
+        identity = self.windows[handle]["identity"]
+        self.ocr.config(state="disabled")
+        self.status.set("Reading window locally…")
+        self.run(lambda stop: read_window(handle, identity, context, stop),
+                 lambda value: self.write("Local OCR · " + (value or "No text found")),
+                 "OCR unavailable. Check the selected window and installed Windows languages.")
 
     def prepare(self):
         goal = self.goal.get("1.0", "end").strip()
@@ -178,6 +205,7 @@ class TaskWindow(tk.Toplevel):
             return
         self.preview.config(state="disabled")
         self.status.set("Planning…")
+        self.add_window.config(state="disabled")
         mode, snapshot, cloud = self.context.mode, self.snapshot, self.cloud.get()
         self.run(lambda stop: propose(goal, mode, snapshot, cloud), self.review,
                  "No valid plan. Check the control numbers or Gemini settings and scan again.")
@@ -189,6 +217,7 @@ class TaskWindow(tk.Toplevel):
         for step in plan.steps:
             self.write(step.step_id + "   " + step.instruction)
         if plan.mode == Mode.DRY_RUN:
+            self.add_window.config(state="normal")
             self.plan = None
             self.status.set("Preview complete. No actions sent.")
             self.preview.config(state="normal")
@@ -198,6 +227,7 @@ class TaskWindow(tk.Toplevel):
     def prompt(self):
         self.batch.config(state="disabled")
         if self.index == len(self.plan.steps):
+            self.add_window.config(state="normal")
             self.approved = ()
             self.status.set("All steps acknowledged. Check the result in the target app.")
             self.preview.config(state="normal")
@@ -281,7 +311,8 @@ class TaskWindow(tk.Toplevel):
             self.dispatch(step, mode)
 
     def dispatch(self, step, mode):
-        handle, snapshot, context = self.handle, self.snapshot, self.context
+        snapshot, context = self.snapshot, self.context
+        handle = snapshot["controls"][step.action.parameters["control"]]["handle"]
         self.status.set("Checking target…")
 
         def send(stop):
@@ -292,7 +323,7 @@ class TaskWindow(tk.Toplevel):
                 current = access(handle, stop, context=context)
                 target = check_target(snapshot, step, current)
                 return target["rect"]
-            approved = AuthorizationContext(mode, {Permission.DESKTOP_CONTROL},
+            approved = AuthorizationContext(mode, context.permissions | {Permission.DESKTOP_CONTROL},
                                             drive_consent=mode == Mode.DRIVE,
                                             confirmed=True, bound_control=True)
             access(handle, stop, snapshot=snapshot, step=step, context=approved)

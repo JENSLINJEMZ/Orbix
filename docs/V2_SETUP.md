@@ -29,6 +29,17 @@ Check each action and start the run. The assistant validates each target again
 and waits for its acknowledgement before continuing. Pause clears unused
 approvals. A button may change the app even if its acknowledgement times out.
 
+**Add window** includes another application in the same numbered plan.
+Select **Read last window locally** for Windows OCR on that window only.
+OCR text appears in the panel. Review any text you paste into a cloud request.
+Password nodes, mixed-process trees and truncated scans disable OCR. Custom
+controls may omit accessibility information, so avoid private windows.
+
+In Drive, use `move 1`, `click 1`, `right 1`, `double 1`, `up 1`, `down 1`
+or `drag 1 2` with numbered buttons. Drag stays within one window. Each
+gesture requires approval. Return to the named window and leave the mouse
+still during revalidation. Edit fields continue to use accessibility APIs.
+
 Run the V2 contract tests with:
 
 ```powershell

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added multi-window planning, physical Drive gestures and local Windows OCR.
+
 - Added immutable typed contracts for execution modes, task status, action
   requests, plan steps, and bounded plans.
 - Added a side-effect-free authorization policy for screen observation, guide,

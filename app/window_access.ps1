@@ -11,11 +11,13 @@ $queue = [Collections.Queue]::new()
 $queue.Enqueue($window)
 $controls = @()
 $visited = 0
+$private = $false
 while ($queue.Count -and $visited -lt 600) {
     $node = $walker.GetFirstChild($queue.Dequeue())
     while ($null -ne $node -and $visited -lt 600) {
         $visited++
         $info = $node.Current
+        if ($info.IsPassword -or $info.ProcessId -ne $owner.Id) { $private = $true }
         if (!$info.IsPassword -and $info.ProcessId -eq $owner.Id) {
             $kind = $info.ControlType.ProgrammaticName
             if ($kind -ne 'ControlType.Edit') { $queue.Enqueue($node) }
@@ -58,4 +60,4 @@ while ($queue.Count -and $visited -lt 600) {
     }
 }
 if ($request.execute) { throw 'Missing control' }
-[Console]::WriteLine((@{identity=$identity; app=$owner.ProcessName; controls=$controls} | ConvertTo-Json -Compress -Depth 5))
+[Console]::WriteLine((@{identity=$identity; app=$owner.ProcessName; controls=$controls; private=($private -or $visited -ge 600)} | ConvertTo-Json -Compress -Depth 5))

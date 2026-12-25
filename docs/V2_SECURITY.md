@@ -11,7 +11,8 @@ requires a bound control and individual approval for input.
 
 The Windows task panel checks the process, start time, handle, control ID,
 label, kind and rectangle before each operation. Drive checks foreground
-and cursor position at both ends of revalidation. No physical keys are held.
+and cursor position at both ends of revalidation. Mouse gestures check
+window ownership and cursor position during movement and release on interruption.
 The helper skips password nodes and never reads edit values. UI metadata
 can still disclose sensitive labels. Stop cannot undo an action already sent.
 

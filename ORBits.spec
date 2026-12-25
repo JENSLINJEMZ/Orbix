@@ -8,6 +8,8 @@ hidden = collect_submodules(
 hidden += ["app.desktop_pet", "sounddevice", "_sounddevice_data", "pystray._win32"]
 data = [("web", "web")] + collect_data_files("_sounddevice_data")
 data.append(("app/window_access.ps1", "app"))
+hidden += collect_submodules("winrt")
+data += collect_data_files("winrt", include_py_files=True)
 root = Path(SPECPATH)
 pet_root = root / "pets"
 data += [(str(path), str(path.parent.relative_to(root)))
