@@ -7,6 +7,7 @@ hidden = collect_submodules(
 ) + collect_submodules("uvicorn")
 hidden += ["app.desktop_pet", "sounddevice", "_sounddevice_data", "pystray._win32"]
 data = [("web", "web")] + collect_data_files("_sounddevice_data")
+data.append(("app/window_access.ps1", "app"))
 root = Path(SPECPATH)
 pet_root = root / "pets"
 data += [(str(path), str(path.parent.relative_to(root)))

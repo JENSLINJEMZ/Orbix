@@ -761,6 +761,12 @@ class DesktopPet:
             self.jump_started = None
             self.last_draw = None
 
+    def show_tasks(self):
+        from .task_window import TaskWindow
+        if not getattr(self, "tasks", None) or not self.tasks.winfo_exists():
+            self.tasks = TaskWindow(self.root, self.history)
+        self.tasks.lift()
+
     def menu_items(self):
         def captions():
             save_preferences(captions=not self.show_captions.get())
@@ -771,6 +777,7 @@ class DesktopPet:
         return [
             ("text", "Text chat", self.show_compose, None),
             ("text", "Chat history", self.show_popup, None),
+            ("screen", "Desktop tasks", self.show_tasks, None),
             ("voice", "Stop voice" if self.voice else "Start voice", lambda: self.set_voice(not self.voice), None),
             ("shot", "Take screenshot", lambda: self.choose_monitor(screenshot=True), None),
             ("screen", "Stop screen sharing" if self.client.screen.is_set() else "Share screen", self.toggle_screen, None),

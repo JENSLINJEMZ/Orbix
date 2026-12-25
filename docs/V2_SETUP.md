@@ -1,15 +1,28 @@
 # V2 development setup
 
-V2 development uses the existing Windows Python setup. The current app remains
-launchable through the documented V1 launcher while the V2 foundation is not
-connected to the product runtime.
+V2 uses the existing Windows Python setup and Windows PowerShell with UI Automation.
+Keep your existing .env if already configured.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 .\.venv\Scripts\python.exe launcher.py
 ```
+
+Open the pet menu and choose **Desktop tasks**. Choose a mode and optionally
+enable Gemini before selecting **Allow window scan**. Switch to the target
+within four seconds. The scan examines up to 600 accessibility nodes.
+Use the numbered list to enter one step per line. A number activates a button.
+A number followed by a space and text replaces the entire edit field.
+With Gemini enabled, enter a goal in your language or reuse the last pet
+request. Planning sends the goal and control labels to Gemini.
+
+Choose **Plan**. Dry Run previews all steps. Guide shows a temporary marker.
+Background requests an accessibility action without switching focus.
+Drive gives you four seconds to return to the target after each approval.
+Applications can change focus in response to their own actions. Check each
+result before continuing. Escape or **Stop & clear** cancels pending steps.
 
 Run the V2 contract tests with:
 

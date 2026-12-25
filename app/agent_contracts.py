@@ -55,6 +55,8 @@ class ActionRequest:
     parameters: Mapping[str, str | int | float | bool] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        if not isinstance(self.kind, ActionKind):
+            raise ValueError("Unknown action kind")
         object.__setattr__(self, "parameters", MappingProxyType(dict(self.parameters)))
         if not self.action_id.strip():
             raise ValueError("action_id must not be empty")

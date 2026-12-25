@@ -25,7 +25,7 @@ services. Desktop adapters must not be reachable directly from model output.
 - `app/agent_contracts.py` defines execution modes, task states, typed action
   requests, plan steps, and plan bounds.
 - `app/safety_policy.py` provides a pure authorization decision function. It
-  has no desktop I/O and is not yet connected to V1 routes or a task runner.
+  gates the pet task panel and Windows bridge. V1 routes remain separate.
 - Freefall findings and evidence scope are documented under `docs/research/`.
 
 ## Current ORBits boundary
@@ -39,10 +39,11 @@ services are introduced incrementally.
 
 ## Not implemented
 
-There is no V2 planner, task persistence API, generalized capture engine, OCR or
-accessibility layer, mouse/keyboard executor, provider registry, MCP server, or
-multi-platform control support yet. The current authorization module is a
-foundation only; it does not grant capabilities to the running app.
+The pet opens `task_window.py`. Local steps or Gemini proposals in
+`window_agent.py` bind to one UI Automation snapshot. A Windows PowerShell
+helper receives data over stdin and waits for a final go-ahead before invoking
+a pattern. No model text is evaluated as code. Persistent tasks, general
+pointer input, OCR, MCP and other operating systems remain open.
 
 See [the Freefall analysis](research/FREEFALL_ARCHITECTURE.md) and
 [the implementation plan](research/V2_IMPLEMENTATION_PLAN.md).

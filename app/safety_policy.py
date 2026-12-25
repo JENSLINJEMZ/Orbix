@@ -17,8 +17,13 @@ class AuthorizationContext:
     permissions: frozenset[Permission] = frozenset()
     drive_consent: bool = False
     confirmed: bool = False
+    bound_control: bool = False
 
     def __post_init__(self) -> None:
+        if not isinstance(self.mode, ExecutionMode) or any(
+            type(flag) is not bool for flag in (self.drive_consent, self.confirmed, self.bound_control)
+        ):
+            raise ValueError("Invalid authorization context")
         object.__setattr__(self, "permissions", frozenset(self.permissions))
 
 
@@ -46,8 +51,7 @@ def authorize_action(
 ) -> AuthorizationDecision:
     """Decide whether a proposed action may proceed under current consent.
 
-    This is a deliberately conservative first policy. BACKGROUND has no input
-    adapter yet, so it is read-only. DRIVE requires both a granted permission
+    BACKGROUND requires a bound accessibility control. DRIVE requires a granted permission
     and an explicit per-session opt-in. A caller must still verify target
     freshness and obtain an execution acknowledgment before acting.
     """
@@ -72,6 +76,10 @@ def authorize_action(
         return AuthorizationDecision(False, False, "Guide mode never injects desktop input.")
 
     if context.mode == ExecutionMode.BACKGROUND:
+        if (context.bound_control and action.target and action.kind in {ActionKind.CLICK, ActionKind.TYPE_TEXT}
+                and Permission.DESKTOP_CONTROL in context.permissions):
+            return AuthorizationDecision(context.confirmed, not context.confirmed,
+                                         "A bound control requires individual approval.")
         return AuthorizationDecision(False, False, "Background mode is read-only until a safe target adapter is available.")
 
     if context.mode != ExecutionMode.DRIVE:

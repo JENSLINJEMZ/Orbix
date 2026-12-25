@@ -7,12 +7,13 @@ screen permission; Drive input requires both a desktop-control permission and
 explicit session consent; file changes, messages, and purchases require a
 separate confirmation; shell commands and credential entry are denied. Dry-run
 does not execute input, Guide only permits local highlighting, and Background
-is read-only until a safe target adapter exists.
+requires a bound control and individual approval for input.
 
-These checks are not yet connected to ORBits runtime paths. They do not make
-V2 desktop automation available. A future executor must still verify target
-identity and freshness, support cancellation and user takeover, and release
-held inputs on every exit path.
+The Windows task panel checks the process, start time, handle, control ID,
+label, kind and rectangle before each operation. Drive checks foreground
+and cursor position at both ends of revalidation. No physical keys are held.
+The helper skips password nodes and never reads edit values. UI metadata
+can still disclose sensitive labels. Stop cannot undo an action already sent.
 
 ## Required before desktop control
 

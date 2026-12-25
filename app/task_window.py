@@ -1,0 +1,253 @@
+"""Local control panel for a single explicitly selected window."""
+import ctypes
+import os
+import queue
+import threading
+import tkinter as tk
+
+from .window_agent import access, check_target, foreground, propose
+from .agent_contracts import ActionKind, ActionRequest, ExecutionMode as Mode
+from .safety_policy import AuthorizationContext, Permission, authorize_action
+
+BG, FG, CARD = "#181a21", "#f4f5ff", "#292e3d"
+
+
+class TaskWindow(tk.Toplevel):
+    def __init__(self, root, history):
+        super().__init__(root, bg=BG)
+        self.title("ORBits  /  Desktop tasks")
+        self.geometry("610x620")
+        self.minsize(520, 510)
+        self.stop_event = threading.Event()
+        self.snapshot = self.plan = None
+        self.history = history
+        self.mode = tk.StringVar(self, Mode.DRY_RUN.value)
+        self.cloud = tk.BooleanVar(self)
+        self.status = tk.StringVar(self, "Select a window to begin.")
+        self.bind("<Destroy>", lambda e: self.stop_event.set() if e.widget is self else None)
+        self.bind("<Escape>", lambda e: self.stop())
+
+        def row():
+            bar = tk.Frame(self, bg=BG)
+            bar.pack(fill="x", padx=16, pady=5)
+            return bar
+
+        def button(bar, label, command, color=CARD):
+            b = tk.Button(bar, text=label, command=command, bg=color, fg=FG,
+                          relief="flat", padx=10, pady=5)
+            b.pack(side="left", padx=2)
+            return b
+
+        bar = row()
+        button(bar, "Allow window scan", self.select, "#394c84")
+        button(bar, "Stop & clear", self.stop, "#813d4a")
+        button(bar, "Use last voice / chat", self.use_last)
+        tk.Label(row(), text="Switch to the target within 4 seconds. Reads accessible buttons and edit locations.",
+                 bg=BG, fg=FG).pack(anchor="w")
+        bar = row()
+        for mode in Mode:
+            tk.Radiobutton(bar, text=mode.value.replace("_", " ").title(), value=mode.value,
+                           variable=self.mode, command=self.stop, bg=BG, fg=FG,
+                           selectcolor=CARD).pack(side="left")
+        tk.Checkbutton(row(), text="Send instruction and button labels to Gemini for planning",
+                       variable=self.cloud, command=self.stop, bg=BG, fg=FG,
+                       selectcolor=CARD).pack(anchor="w")
+        tk.Label(row(), text="Local steps, one per line  •  3 for a button, 4 Hello to replace field 4",
+                 bg=BG, fg="#abb8df").pack(anchor="w")
+        self.goal = tk.Text(self, height=3, bg=CARD, fg=FG, insertbackground=FG, wrap="word")
+        self.goal.pack(fill="x", padx=18)
+        bar = row()
+        self.preview = button(bar, "Plan", self.prepare)
+        self.next_button = button(bar, "Next", self.advance, "#394c84")
+        self.pause = button(bar, "Pause", self.toggle)
+        tk.Label(row(), textvariable=self.status, bg=BG, fg="#adc1ff", wraplength=480,
+                 justify="left").pack(anchor="w")
+        self.log = tk.Text(self, bg=CARD, fg=FG, wrap="word", state="disabled", padx=8, pady=8)
+        self.log.pack(fill="both", expand=True, padx=18, pady=8)
+        self.stop()
+
+    def use_last(self):
+        if not self.snapshot or self.plan:
+            return
+        for role, text in reversed(self.history):
+            if role == "You":
+                self.goal.delete("1.0", "end")
+                self.goal.insert("1.0", text)
+                return
+
+    def watch_escape(self, token):
+        if token.is_set():
+            return
+        if ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8000:
+            self.stop()
+            return
+        self.after(40, self.watch_escape, token)
+
+    def write(self, message):
+        self.log.config(state="normal")
+        self.log.insert("end", message + "\n")
+        self.log.see("end")
+        self.log.config(state="disabled")
+
+    def stop(self):
+        self.stop_event.set()
+        self.snapshot = self.plan = None
+        self.paused = False
+        self.goal.delete("1.0", "end")
+        self.log.config(state="normal")
+        self.log.delete("1.0", "end")
+        self.log.config(state="disabled")
+        self.preview.config(state="disabled")
+        self.next_button.config(state="disabled")
+        self.pause.config(state="disabled", text="Pause")
+        self.status.set("Window access off. Choose a mode, then allow a scan.")
+
+    def later(self, callback):
+        token = self.stop_event
+        self.after(4000, lambda: None if token.is_set() else callback())
+
+    def run(self, operation, done, error):
+        token = self.stop_event
+        results = queue.Queue()
+
+        def worker():
+            try:
+                results.put((True, operation(token)))
+            except Exception:
+                results.put((False, None))
+
+        def poll():
+            if token.is_set():
+                return
+            if results.empty():
+                self.after(50, poll)
+                return
+            ok, value = results.get()
+            if ok:
+                done(value)
+            else:
+                self.stop()
+                self.status.set(error)
+
+        threading.Thread(target=worker, daemon=True).start()
+        poll()
+
+    def select(self):
+        self.stop()
+        if os.name != "nt":
+            self.status.set("Window control requires Windows.")
+            return
+        self.stop_event = threading.Event()
+        self.watch_escape(self.stop_event)
+        self.status.set("Switch to your target window now. Scanning in 4 seconds…")
+        self.later(self.scan)
+
+    def scan(self):
+        handle = foreground()
+        pid = ctypes.c_ulong()
+        ctypes.windll.user32.GetWindowThreadProcessId(ctypes.c_void_p(handle), ctypes.byref(pid))
+        if not handle or not pid.value or pid.value == os.getpid():
+            self.stop()
+            self.status.set("Select a window outside ORBits.")
+            return
+        self.handle = handle
+        self.context = AuthorizationContext(Mode(self.mode.get()), {Permission.SCREEN_CAPTURE})
+        self.status.set("Reading accessible controls…")
+        context = self.context
+        self.run(lambda stop: access(handle, stop, context=context), self.show_controls,
+                 "Could not read this window. Check application permissions or select another window.")
+
+    def show_controls(self, snapshot):
+        self.snapshot = snapshot
+        self.status.set(f'{snapshot["app"]}  •  {len(snapshot["controls"])} accessible controls')
+        for i, control in enumerate(snapshot["controls"]):
+            self.write(f'{i}   {control["label"]!r}   {control["rect"]}')
+        if snapshot["controls"]:
+            self.preview.config(state="normal")
+        self.lift()
+
+    def prepare(self):
+        goal = self.goal.get("1.0", "end").strip()
+        if not goal or len(goal) > 4000:
+            self.status.set("Enter an instruction of 1–4000 characters.")
+            return
+        self.preview.config(state="disabled")
+        self.status.set("Planning…")
+        mode, snapshot, cloud = self.context.mode, self.snapshot, self.cloud.get()
+        self.run(lambda stop: propose(goal, mode, snapshot, cloud), self.review,
+                 "No valid plan. Check the control numbers or Gemini settings and scan again.")
+
+    def review(self, plan):
+        self.plan = plan
+        self.index = 0
+        self.write("Plan  •  " + plan.mode.value)
+        for step in plan.steps:
+            self.write(step.step_id + "   " + step.instruction)
+        if plan.mode == Mode.DRY_RUN:
+            self.plan = None
+            self.status.set("Preview complete. No actions sent.")
+            self.preview.config(state="normal")
+            return
+        self.prompt()
+
+    def prompt(self):
+        if self.index == len(self.plan.steps):
+            self.status.set("All steps acknowledged. Check the result in the target app.")
+            self.preview.config(state="normal")
+            self.plan = None
+            return
+        mode = self.plan.mode
+        label = {Mode.GUIDE: "Show location", Mode.DRIVE: "Allow Drive step",
+                 Mode.BACKGROUND: "Allow background step"}[mode]
+        self.next_button.config(state="normal", text=label)
+        self.pause.config(state="normal")
+        self.status.set(f'{self.snapshot["app"]}  •  {self.index+1}/{len(self.plan.steps)}  '
+                        + self.plan.steps[self.index].instruction)
+
+    def toggle(self):
+        self.paused = not self.paused
+        self.pause.config(text="Resume" if self.paused else "Pause")
+        self.next_button.config(state="disabled" if self.paused else "normal")
+
+    def advance(self):
+        step, mode = self.plan.steps[self.index], self.plan.mode
+        self.next_button.config(state="disabled")
+        self.pause.config(state="disabled")
+        if mode == Mode.DRIVE:
+            self.status.set("Return to the selected window within 4 seconds. Other focus cancels the step.")
+            self.later(lambda: self.dispatch(step, mode))
+        else:
+            self.dispatch(step, mode)
+
+    def dispatch(self, step, mode):
+        handle, snapshot, context = self.handle, self.snapshot, self.context
+        self.status.set("Checking target…")
+
+        def send(stop):
+            if mode == Mode.GUIDE:
+                annotation = ActionRequest("guide", ActionKind.HIGHLIGHT, step.action.target)
+                if not authorize_action(annotation, context).allowed:
+                    raise PermissionError()
+                current = access(handle, stop, context=context)
+                target = check_target(snapshot, step, current)
+                return target["rect"]
+            approved = AuthorizationContext(mode, {Permission.DESKTOP_CONTROL},
+                                            drive_consent=mode == Mode.DRIVE,
+                                            confirmed=True, bound_control=True)
+            access(handle, stop, snapshot=snapshot, step=step, context=approved)
+
+        self.run(send, self.acknowledge, "Stopped. Target changed, access failed or result unknown. Check the app before retrying.")
+
+    def acknowledge(self, rect):
+        if rect:
+            x, y, width, height = rect
+            tip = tk.Toplevel(self, bg="#334ba3")
+            tip.overrideredirect(True)
+            tip.attributes("-topmost", True)
+            tk.Label(tip, text="▼  " + self.plan.steps[self.index].instruction[:50],
+                     fg=FG, bg="#334ba3", padx=8, pady=5).pack()
+            tip.geometry(f"+{x}+{y-32}")
+            tip.after(2400, tip.destroy)
+        self.write(f"Step {self.index+1}  •  " + ("Location shown" if rect else "Control acknowledged"))
+        self.index += 1
+        self.prompt()

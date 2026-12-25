@@ -11,4 +11,5 @@
 - Added Freefall and ORBits architecture, execution-flow, feature-matrix,
   security, and implementation research documents under `docs/research/`.
 
-No V1 routes or desktop behavior were changed by this unit.
+- Added Desktop tasks to the Windows pet with local and optional Gemini plans,
+  per-step approvals, pause, resume, Escape cancellation and stale target checks.

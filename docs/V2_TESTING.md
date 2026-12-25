@@ -15,6 +15,6 @@ high-impact actions, hard-denied action types, and read-only Background mode.
 Root pytest discovery targets `tests/` to exclude research checkouts.
 Demo tests remove any inherited Gemini key because a configured key selects live mode.
 
-No real desktop actions are tested or invoked. Before adding an OS adapter,
-introduce a simulated desktop and test target staleness, stop/cancel races,
-permission failures, and release-on-interrupt behavior.
+The window tests use synthetic controls and exercise the Windows helper,
+target changes, cancellation, pointer takeover and permission denials.
+No real desktop actions or live model calls are required.
