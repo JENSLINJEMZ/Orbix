@@ -4,7 +4,8 @@ from app import assistant_tools
 
 
 def test_demo_flow(monkeypatch):
-    monkeypatch.setattr(main, 'DEMO', True)
+    monkeypatch.setenv('DEMO_MODE', 'true')
+    monkeypatch.delenv('GEMINI_API_KEY', raising=False)
     with TestClient(main.app) as client:
         assert client.get('/health').json() == {'status': 'ok', 'demo': True}
         assert client.get('/').status_code == 200
@@ -19,6 +20,7 @@ def test_demo_flow(monkeypatch):
 
 
 def test_tool_validation_and_demo(monkeypatch):
+    monkeypatch.delenv('GEMINI_API_KEY', raising=False)
     monkeypatch.setenv('DEMO_MODE', 'true')
     with TestClient(main.app) as client:
         assert client.post('/api/tools/run', json={'mode': 'site', 'prompt': 'Read this'}).status_code == 422

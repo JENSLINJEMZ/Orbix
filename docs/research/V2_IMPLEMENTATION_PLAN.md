@@ -66,5 +66,4 @@ One logical feature per change. Before each commit: inspect diff, run relevant t
 - Added `app/agent_contracts.py` and `app/safety_policy.py` without wiring them
   into V1 routes. This makes plan requests typed and gives future adapters one
   conservative policy boundary.
-- Added `tests/test_agent_contracts.py`; the focused suite passes. The existing
-  ORBits suite still has two unrelated failures documented in `docs/V2_TESTING.md`.
+- Added `tests/test_agent_contracts.py` and isolated demo tests from local keys.
